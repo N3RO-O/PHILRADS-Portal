@@ -61,6 +61,7 @@ export const ASSISTANCE_FORM: PdmForm = {
     },
     {
       id: 'profile',
+      short: 'Profile',
       title: 'Demographic profile',
       questions: [
         { id: 'd1', no: '1', kind: 'text', label: 'Address (barangay, municipality)', placeholder: 'e.g. Brgy. San Isidro, Tabaco' },
@@ -132,6 +133,7 @@ export const ASSISTANCE_FORM: PdmForm = {
     },
     {
       id: 'wgq',
+      short: 'WGQ',
       title: 'Washington Group Questions (WGQ)',
       questions: [
         wg('wg1', 'Do you have difficulty seeing, even if wearing glasses?', 'Nahihirapan ka bang makakita kahit may suot na salamin?'),
@@ -148,6 +150,7 @@ export const ASSISTANCE_FORM: PdmForm = {
     },
     {
       id: 'relevance',
+      short: 'Relevance',
       title: 'Relevance and appropriateness of assistance received and distribution experience',
       questions: [
         {
@@ -232,6 +235,7 @@ export const ASSISTANCE_FORM: PdmForm = {
     },
     {
       id: 'utilization',
+      short: 'Use and quality',
       title: 'Utilization, quality and effectiveness of assistance',
       questions: [
         {
@@ -305,6 +309,7 @@ export const ASSISTANCE_FORM: PdmForm = {
     },
     {
       id: 'protection',
+      short: 'Protection',
       title: 'Protection, dignity, accountability and inclusion',
       questions: [
         {
@@ -382,6 +387,7 @@ export const ASSISTANCE_FORM: PdmForm = {
     },
     {
       id: 'information',
+      short: 'Information',
       title: 'Information sharing and feedback mechanism',
       questions: [
         {
@@ -492,6 +498,7 @@ export const ASSISTANCE_FORM: PdmForm = {
     },
     {
       id: 'enumerator',
+      short: 'Enumerator’s note',
       title: 'Enumerator’s note',
       questions: [{ id: 'note', kind: 'text', long: true, label: 'Enumerator’s note or observation', afterEnd: true }],
     },

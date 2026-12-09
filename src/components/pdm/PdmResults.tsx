@@ -1,0 +1,272 @@
+import { useMemo } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { CalendarDays, ChevronDown, ChevronRight, ClipboardCheck, Download, MapPin, X } from 'lucide-react';
+import { EmptyState, LoadError, Skeleton } from '../ui/Card';
+import { SampleBadge } from '../ui/SampleBadge';
+import { dataSource } from '../../config/env';
+import type { useAsyncData } from '../../hooks/useAsyncData';
+import { downloadCsv } from '../../lib/csv';
+import { formatNumber, formatTime, manilaDayKey } from '../../lib/format';
+import { pdmCsv } from '../../pdm/exportCsv';
+import { PDM_FORMS, pdmForm } from '../../pdm/logic';
+import { NO_PLACE_LABEL, formatDayKey, groupInterviews, placeKey, placeLabel } from '../../pdm/places';
+import type { InterviewGroup } from '../../pdm/places';
+import type { PdmFormId } from '../../pdm/types';
+import type { PdmResponse } from '../../services/pdm/pdmService';
+import { PdmSummary } from './PdmSummary';
+
+export type PdmListState = ReturnType<typeof useAsyncData<PdmResponse[]>>;
+
+const shortDay = (key: string) => formatDayKey(key).replace(/, \d{4}$/, '');
+
+/** One interview in a group: what the group doesn't already say. */
+function InterviewRow({ r, by, showForm }: { r: PdmResponse; by: 'place' | 'day'; showForm?: boolean }) {
+  const place = placeLabel(r.place) || NO_PLACE_LABEL;
+  const title = by === 'place' ? `${shortDay(manilaDayKey(r.interviewedAt))}, ${formatTime(r.interviewedAt)}` : place;
+  const meta = [showForm ? pdmForm(r.form)?.short : null, by === 'day' ? formatTime(r.interviewedAt) : null, `by ${r.enumeratorName}`].filter(Boolean).join(' · ');
+  return (
+    <li>
+      <Link to={`/pdm/i/${r.id}`} className="tap group flex items-center gap-3 rounded-lg px-3 py-2.5 transition hover:bg-surface-raised">
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold text-ink">{title}</span>
+          <span className="block truncate text-xs text-ink-soft">{meta}</span>
+        </span>
+        {r.endedEarly && <span className="shrink-0 rounded-full bg-surface-raised px-2 py-0.5 text-[0.6875rem] font-semibold text-ink-soft">{r.endedEarly}</span>}
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+      </Link>
+    </li>
+  );
+}
+
+/** Interviews in folding groups, by barangay or by day, each with how many were interviewed. */
+export function InterviewGroups({ rows, by, showForm, onSummary }: { rows: PdmResponse[]; by: 'place' | 'day'; showForm?: boolean; onSummary?: (g: InterviewGroup) => void }) {
+  const groups = useMemo(() => groupInterviews(rows, by), [rows, by]);
+  const Icon = by === 'place' ? MapPin : CalendarDays;
+  return (
+    <ul className="flex flex-col gap-2.5">
+      {groups.map((g, i) => {
+        const days = by === 'place' ? [...new Set(g.rows.map((r) => manilaDayKey(r.interviewedAt)))].sort() : [];
+        const places = by === 'day' ? new Set(g.rows.map((r) => placeKey(r.place))).size : 0;
+        const sub =
+          by === 'place'
+            ? days.length === 1
+              ? shortDay(days[0])
+              : `${shortDay(days[0])} to ${shortDay(days[days.length - 1])}`
+            : `${places === 1 ? '1 barangay' : `${formatNumber(places)} barangays`}`;
+        return (
+          <li key={g.key}>
+            <details className="tile group" open={groups.length <= 3 || i === 0}>
+              <summary className="tap flex cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-3 [&::-webkit-details-marker]:hidden">
+                <Icon className="h-4 w-4 shrink-0 text-ink-soft" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold leading-snug text-ink">{g.label}</span>
+                  <span className="block text-xs text-ink-soft">{sub}</span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block text-lg font-semibold leading-none tabular-nums text-ink">{formatNumber(g.rows.length)}</span>
+                  <span className="text-[0.6875rem] text-ink-soft">interviewed</span>
+                </span>
+                <ChevronDown className="h-4 w-4 shrink-0 text-muted transition group-open:rotate-180" aria-hidden />
+              </summary>
+              <ul className="flex flex-col border-t border-line p-1.5">
+                {g.rows.map((r) => (
+                  <InterviewRow key={r.id} r={r} by={by} showForm={showForm} />
+                ))}
+              </ul>
+              {onSummary && (
+                <div className="border-t border-line px-4 py-2.5">
+                  <button type="button" className="link" onClick={() => onSummary(g)}>
+                    See the summary for {by === 'place' ? g.label : shortDay(g.key)}
+                  </button>
+                </div>
+              )}
+            </details>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Tile({ n, label, note }: { n: number; label: string; note?: string }) {
+  return (
+    <div className="tile px-4 py-3">
+      <p className="text-2xl font-semibold tabular-nums text-ink">{formatNumber(n)}</p>
+      <p className="text-xs font-semibold text-ink-soft">{label}</p>
+      {note && <p className="mt-0.5 text-[0.6875rem] leading-snug text-muted">{note}</p>}
+    </div>
+  );
+}
+
+/**
+ * pdm.read: every interview of one form, narrowed by barangay and date, as a summary per question
+ * or as interviews grouped by barangay or day, with how many were interviewed; and the Excel download.
+ */
+export function PdmResults({ list }: { list: PdmListState }) {
+  const [params, setParams] = useSearchParams();
+  const formId = (pdmForm(params.get('form') ?? '')?.id ?? 'assistance') as PdmFormId;
+  const form = pdmForm(formId)!;
+  const tab = params.get('tab') === 'list' ? 'list' : 'summary';
+  const by = params.get('by') === 'day' ? 'day' : 'place';
+  const brgy = params.get('brgy');
+  const day = params.get('day') ?? '';
+  const sec = params.get('sec') ?? 'overview';
+  const set = (patch: Record<string, string | null>) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [k, v] of Object.entries(patch)) v === null ? next.delete(k) : next.set(k, v);
+        return next;
+      },
+      { replace: true },
+    );
+
+  const formRows = useMemo(() => (list.data ?? []).filter((r) => r.form === formId), [list.data, formId]);
+  const inPlace = (r: PdmResponse) => brgy === null || placeKey(r.place) === brgy;
+  const onDay = (r: PdmResponse) => !day || manilaDayKey(r.interviewedAt) === day;
+  // Each list counts what the other filter leaves, so the numbers in it are what you'd get.
+  const placeOptions = groupInterviews(formRows.filter(onDay), 'place');
+  const dayOptions = groupInterviews(formRows.filter(inPlace), 'day');
+  const rows = formRows.filter((r) => inPlace(r) && onDay(r));
+  const filtered = brgy !== null || !!day;
+  const ended = rows.filter((r) => r.endedEarly);
+  const reasons = new Map<string, number>();
+  for (const r of ended) reasons.set(r.endedEarly!, (reasons.get(r.endedEarly!) ?? 0) + 1);
+  const barangays = new Set(rows.map((r) => placeKey(r.place)).filter(Boolean)).size;
+  const brgyLabel = brgy === null ? '' : brgy === '' ? NO_PLACE_LABEL : (placeOptions.find((g) => g.key === brgy)?.label ?? brgy);
+
+  const download = () => {
+    const parts = ['PDM', form.short, brgyLabel, day || new Date().toISOString().slice(0, 10)].filter(Boolean);
+    downloadCsv(`${parts.join(' ')}.csv`, pdmCsv(form, rows));
+  };
+
+  return (
+    <section className="flex flex-col gap-4" aria-labelledby="pdm-results">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 id="pdm-results" className="flex flex-1 items-center gap-2 text-base font-semibold text-ink">
+          Results {dataSource === 'mock' && <SampleBadge />}
+        </h2>
+        <button type="button" className="btn-ghost min-h-10 px-4 text-sm" onClick={download} disabled={!rows.length}>
+          <Download className="h-4 w-4" aria-hidden /> Download for Excel
+        </button>
+      </div>
+
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Form">
+        {PDM_FORMS.map((f) => (
+          <button key={f.id} type="button" className="chip min-h-10" aria-pressed={f.id === formId} onClick={() => set({ form: f.id, brgy: null, day: null, sec: null })}>
+            {f.short}
+            <span className="ml-1.5 tabular-nums opacity-70">{formatNumber((list.data ?? []).filter((r) => r.form === f.id).length)}</span>
+          </button>
+        ))}
+      </div>
+
+      {list.status === 'loading' ? (
+        <Skeleton className="h-64" />
+      ) : list.status === 'error' ? (
+        <LoadError message={list.error.message} onRetry={list.refresh} />
+      ) : !formRows.length ? (
+        <EmptyState icon={ClipboardCheck} title="No interviews yet">
+          Interviews with the {form.short} form show here once they’re sent.
+        </EmptyState>
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-ink-soft">Barangay</span>
+              <select className="field" value={brgy ?? '*'} onChange={(e) => set({ brgy: e.target.value === '*' ? null : e.target.value, sec: null })}>
+                <option value="*">All barangays ({formatNumber(placeOptions.reduce((n, g) => n + g.rows.length, 0))})</option>
+                {brgy !== null && !placeOptions.some((g) => g.key === brgy) && <option value={brgy}>{brgyLabel} (0)</option>}
+                {placeOptions.map((g) => (
+                  <option key={g.key} value={g.key}>
+                    {g.label} ({formatNumber(g.rows.length)})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-ink-soft">Date of interview</span>
+              <select className="field" value={day} onChange={(e) => set({ day: e.target.value || null, sec: null })}>
+                <option value="">All dates ({formatNumber(dayOptions.reduce((n, g) => n + g.rows.length, 0))})</option>
+                {day && !dayOptions.some((g) => g.key === day) && <option value={day}>{formatDayKey(day)} (0)</option>}
+                {dayOptions.map((g) => (
+                  <option key={g.key} value={g.key}>
+                    {g.label} ({formatNumber(g.rows.length)})
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {filtered && (
+            <p className="-mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
+              <span>
+                Showing {[brgyLabel, day ? formatDayKey(day) : ''].filter(Boolean).join(', ')}
+              </span>
+              <button type="button" className="link" onClick={() => set({ brgy: null, day: null, sec: null })}>
+                <X className="h-3.5 w-3.5" aria-hidden /> Show all
+              </button>
+            </p>
+          )}
+
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Tile n={rows.length} label="Interviewed" />
+            <Tile n={rows.length - ended.length} label="Completed" />
+            <Tile n={ended.length} label="Ended early" note={[...reasons].map(([k, v]) => `${k}: ${v}`).join(', ') || undefined} />
+            <Tile n={barangays} label={barangays === 1 ? 'Barangay' : 'Barangays'} />
+          </div>
+
+          <div className="flex gap-1 self-start rounded-xl bg-surface-sunken p-1" role="tablist" aria-label="View">
+            {(['summary', 'list'] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="tab"
+                aria-selected={tab === t}
+                className={`min-h-10 rounded-lg px-4 text-sm font-semibold transition ${tab === t ? 'bg-surface-raised text-ink shadow' : 'text-ink-soft hover:text-ink'}`}
+                onClick={() => set({ tab: t === 'summary' ? null : t })}
+              >
+                {t === 'summary' ? 'Summary' : 'Interviews'}
+              </button>
+            ))}
+          </div>
+
+          {!rows.length ? (
+            <EmptyState icon={ClipboardCheck} title="No interviews match">
+              Nothing for {[brgyLabel, day ? formatDayKey(day) : ''].filter(Boolean).join(' on ')}. Pick another barangay or date.
+            </EmptyState>
+          ) : tab === 'summary' ? (
+            <PdmSummary
+              form={form}
+              rows={rows}
+              section={sec}
+              onSection={(s) => set({ sec: s === 'overview' ? null : s })}
+              byPlace={brgy === null ? groupInterviews(rows, 'place') : null}
+              byDay={!day ? groupInterviews(rows, 'day') : null}
+              onPlace={(key) => set({ brgy: key })}
+              onDay={(key) => set({ day: key })}
+            />
+          ) : (
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Group interviews by">
+                <span className="text-xs font-semibold text-ink-soft">Group by</span>
+                <button type="button" className="chip min-h-9" aria-pressed={by === 'place'} onClick={() => set({ by: null })}>
+                  <MapPin className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Barangay
+                </button>
+                <button type="button" className="chip min-h-9" aria-pressed={by === 'day'} onClick={() => set({ by: 'day' })}>
+                  <CalendarDays className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Date
+                </button>
+              </div>
+              <InterviewGroups
+                rows={rows}
+                by={by}
+                onSummary={(g) => {
+                  set(by === 'place' ? { brgy: g.key, tab: null, sec: null } : { day: g.key, tab: null, sec: null });
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

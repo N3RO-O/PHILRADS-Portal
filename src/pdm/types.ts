@@ -44,6 +44,8 @@ export type Question =
 export interface Section {
   id: string;
   title: string;
+  /** A word or two for the summary's section tabs. */
+  short?: string;
   /** Read aloud or shown before the questions (the consent statement). */
   intro?: string[];
   questions: Question[];

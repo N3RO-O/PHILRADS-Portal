@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { CalendarDays, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
+import type { InterviewGroup } from '../../pdm/places';
 import { answered, otherKey, questionTitle } from '../../pdm/logic';
 import type { PdmForm, Question } from '../../pdm/types';
 import type { PdmResponse } from '../../services/pdm/pdmService';
@@ -100,42 +102,137 @@ function QuestionSummary({ q, rows }: { q: Question; rows: PdmResponse[] }) {
   );
 }
 
-/** Counts and percentages for every question of one form. Percentages are of those who answered it. */
-export function PdmSummary({ form, rows }: { form: PdmForm; rows: PdmResponse[] }) {
-  const ended = rows.filter((r) => r.endedEarly);
-  const reasons = new Map<string, number>();
-  for (const r of ended) reasons.set(r.endedEarly!, (reasons.get(r.endedEarly!) ?? 0) + 1);
+/** Barangays or days, each with how many were interviewed; pressing one narrows the results to it. */
+function GroupCounts({ title, icon: Icon, groups, onPick }: { title: string; icon: typeof MapPin; groups: InterviewGroup[]; onPick: (key: string) => void }) {
+  const max = Math.max(...groups.map((g) => g.rows.length));
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="tile px-4 py-3">
-          <p className="text-2xl font-semibold tabular-nums text-ink">{formatNumber(rows.length)}</p>
-          <p className="text-xs text-ink-soft">Interviews</p>
-        </div>
-        <div className="tile px-4 py-3">
-          <p className="text-2xl font-semibold tabular-nums text-ink">{formatNumber(rows.length - ended.length)}</p>
-          <p className="text-xs text-ink-soft">Completed</p>
-        </div>
-        <div className="tile col-span-2 px-4 py-3 sm:col-span-1">
-          <p className="text-2xl font-semibold tabular-nums text-ink">{formatNumber(ended.length)}</p>
-          <p className="text-xs text-ink-soft">{ended.length ? [...reasons].map(([k, v]) => `${k}: ${v}`).join(', ') : 'Ended early'}</p>
-        </div>
-      </div>
-      {form.sections
-        .filter((s) => s.id !== 'consent')
-        .map((s) => (
-          <details key={s.id} className="card group" open={s.id !== 'wgq'}>
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-base font-semibold text-ink">
-              {s.title}
-              <span className="text-xs font-normal text-muted group-open:hidden">Show</span>
-            </summary>
-            <div className="mt-4 flex flex-col gap-4">
-              {s.questions.map((q) => (
-                <QuestionSummary key={q.id} q={q} rows={rows} />
-              ))}
-            </div>
-          </details>
+    <section className="flex flex-col gap-2" aria-label={title}>
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
+        <Icon className="h-4 w-4 text-ink-soft" aria-hidden /> {title}
+      </h3>
+      <ul className="flex flex-col gap-1">
+        {groups.map((g) => {
+          const ended = g.rows.filter((r) => r.endedEarly).length;
+          return (
+            <li key={g.key}>
+              <button type="button" className="tap group flex w-full flex-col gap-1.5 rounded-lg px-3 py-2.5 text-left transition hover:bg-surface-raised" onClick={() => onPick(g.key)}>
+                <span className="flex w-full items-baseline gap-3">
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{g.label}</span>
+                  <span className="shrink-0 text-sm tabular-nums text-ink">
+                    <span className="font-semibold">{formatNumber(g.rows.length)}</span> <span className="text-xs text-ink-soft">interviewed</span>
+                  </span>
+                </span>
+                <span className="flex w-full items-center gap-3">
+                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-sunken" aria-hidden>
+                    <span className="block h-full rounded-full bg-burgundy-500" style={{ width: `${pct(g.rows.length, max)}%` }} />
+                  </span>
+                  <span className="shrink-0 text-[0.6875rem] text-muted">{ended ? `${formatNumber(ended)} ended early` : 'all completed'}</span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * The summary of one form's interviews: an overview (by barangay, by date and the parts of the form),
+ * then one part at a time with counts and percentages for each question. Percentages are of those
+ * who answered that question.
+ */
+export function PdmSummary({
+  form,
+  rows,
+  section,
+  onSection,
+  byPlace,
+  byDay,
+  onPlace,
+  onDay,
+}: {
+  form: PdmForm;
+  rows: PdmResponse[];
+  section: string;
+  onSection: (id: string) => void;
+  /** Shown in the overview when no barangay is picked. */
+  byPlace: InterviewGroup[] | null;
+  /** Shown in the overview when no date is picked. */
+  byDay: InterviewGroup[] | null;
+  onPlace: (key: string) => void;
+  onDay: (key: string) => void;
+}) {
+  const parts = form.sections.filter((s) => s.id !== 'consent');
+  const at = parts.findIndex((s) => s.id === section);
+  const current = at >= 0 ? parts[at] : null;
+  const tabs = [{ id: 'overview', label: 'Overview' }, ...parts.map((s) => ({ id: s.id, label: s.short ?? s.title }))];
+  const nav = useRef<HTMLElement>(null);
+  // Keep the part you're on in view in the row of parts.
+  useEffect(() => {
+    const el = nav.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (el && nav.current) nav.current.scrollTo({ left: el.offsetLeft - (nav.current.clientWidth - el.clientWidth) / 2, behavior: 'smooth' });
+  }, [section]);
+  const go = (id: string) => {
+    onSection(id);
+    document.getElementById('pdm-summary')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const prev = at >= 0 ? (at === 0 ? tabs[0] : tabs[at]) : null;
+  const next = at < parts.length - 1 ? tabs[at + 2] : null;
+  return (
+    <div id="pdm-summary" className="flex scroll-mt-36 flex-col gap-4">
+      <nav ref={nav} aria-label="Parts of the summary" className="relative -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+        {tabs.map((t) => (
+          <button key={t.id} type="button" className="chip min-h-9 shrink-0 whitespace-nowrap" aria-pressed={(current?.id ?? 'overview') === t.id} onClick={() => go(t.id)}>
+            {t.label}
+          </button>
         ))}
+      </nav>
+
+      {!current ? (
+        <div className="flex flex-col gap-6">
+          {byPlace && byPlace.length > 0 && <GroupCounts title="By barangay" icon={MapPin} groups={byPlace} onPick={onPlace} />}
+          {byDay && byDay.length > 0 && <GroupCounts title="By date" icon={CalendarDays} groups={byDay} onPick={onDay} />}
+          <section className="flex flex-col gap-2" aria-label="Answers by part of the form">
+            <h3 className="text-sm font-semibold text-ink">Answers by part of the form</h3>
+            <ul className="flex flex-col gap-1">
+              {parts.map((s) => (
+                <li key={s.id}>
+                  <button type="button" className="tap flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-surface-raised" onClick={() => go(s.id)}>
+                    <span className="min-w-0 flex-1 text-sm text-ink">{s.title}</span>
+                    <span className="shrink-0 text-xs text-muted">{s.questions.length === 1 ? '1 question' : `${s.questions.length} questions`}</span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      ) : (
+        <section className="flex flex-col gap-4" aria-labelledby="pdm-part">
+          <h3 id="pdm-part" className="text-base font-semibold leading-snug text-ink">
+            {current.title}
+          </h3>
+          {current.questions.map((q) => (
+            <QuestionSummary key={q.id} q={q} rows={rows} />
+          ))}
+        </section>
+      )}
+
+      {current && (
+        <div className="flex items-stretch gap-2 border-t border-line pt-4">
+          {prev && (
+            <button type="button" className="btn-ghost min-h-11 flex-1 justify-start px-3 text-left text-sm" onClick={() => go(prev.id)}>
+              <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden /> <span className="truncate">{prev.label}</span>
+            </button>
+          )}
+          {next && (
+            <button type="button" className="btn-ghost min-h-11 flex-1 justify-end px-3 text-right text-sm" onClick={() => go(next.id)}>
+              <span className="truncate">{next.label}</span> <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
