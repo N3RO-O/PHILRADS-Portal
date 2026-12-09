@@ -64,7 +64,7 @@ export const ASSISTANCE_FORM: PdmForm = {
       short: 'Profile',
       title: 'Demographic profile',
       questions: [
-        { id: 'd1', no: '1', kind: 'text', label: 'Address (barangay, municipality)', placeholder: 'e.g. Brgy. San Isidro, Tabaco' },
+        { id: 'd1', no: '1', kind: 'place', street: true, label: 'Address (barangay, municipality)' },
         { id: 'd2', no: '2', kind: 'single', label: 'Sex', choices: [ch('female', 'Female'), ch('male', 'Male'), OTHER('Others')] },
         {
           id: 'd3',

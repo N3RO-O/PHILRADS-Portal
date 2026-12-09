@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react';
 import { otherKey } from '../../pdm/logic';
 import type { Answer, Answers, Choice, Question } from '../../pdm/types';
+import { PlacePicker } from './PlacePicker';
 
 /** English first, the Filipino wording under it. */
 function Wording({ label, tl, strong = false }: { label: string; tl?: string; strong?: boolean }) {
@@ -98,6 +99,8 @@ export function QuestionField({ q, answers, set, ends }: { q: Question; answers:
         ) : (
           <input className="field" aria-labelledby={labelId} value={(v as string) ?? ''} onChange={(e) => set(q.id, e.target.value || undefined)} maxLength={200} placeholder={q.placeholder} />
         ))}
+
+      {q.kind === 'place' && <PlacePicker q={q} answers={answers} set={set} />}
 
       {q.kind === 'grid' && (
         <ul className="flex flex-col divide-y divide-line rounded-xl border border-line">

@@ -1,0 +1,719 @@
+{
+ "version": "2026-10-12",
+ "areas": [
+  {
+   "code": "1400100000",
+   "name": "Abra",
+   "kind": "province",
+   "towns": 27,
+   "barangays": 303
+  },
+  {
+   "code": "1600200000",
+   "name": "Agusan del Norte",
+   "kind": "province",
+   "towns": 11,
+   "barangays": 167
+  },
+  {
+   "code": "1600300000",
+   "name": "Agusan del Sur",
+   "kind": "province",
+   "towns": 14,
+   "barangays": 314
+  },
+  {
+   "code": "0600400000",
+   "name": "Aklan",
+   "kind": "province",
+   "towns": 17,
+   "barangays": 327
+  },
+  {
+   "code": "0500500000",
+   "name": "Albay",
+   "kind": "province",
+   "towns": 18,
+   "barangays": 720
+  },
+  {
+   "code": "0600600000",
+   "name": "Antique",
+   "kind": "province",
+   "towns": 18,
+   "barangays": 590
+  },
+  {
+   "code": "1408100000",
+   "name": "Apayao",
+   "kind": "province",
+   "towns": 7,
+   "barangays": 133
+  },
+  {
+   "code": "0307700000",
+   "name": "Aurora",
+   "kind": "province",
+   "towns": 8,
+   "barangays": 151
+  },
+  {
+   "code": "1900700000",
+   "name": "Basilan",
+   "kind": "province",
+   "towns": 12,
+   "barangays": 210
+  },
+  {
+   "code": "0300800000",
+   "name": "Bataan",
+   "kind": "province",
+   "towns": 12,
+   "barangays": 237
+  },
+  {
+   "code": "0200900000",
+   "name": "Batanes",
+   "kind": "province",
+   "towns": 6,
+   "barangays": 29
+  },
+  {
+   "code": "0401000000",
+   "name": "Batangas",
+   "kind": "province",
+   "towns": 34,
+   "barangays": 1077
+  },
+  {
+   "code": "1401100000",
+   "name": "Benguet",
+   "kind": "province",
+   "towns": 13,
+   "barangays": 140
+  },
+  {
+   "code": "0807800000",
+   "name": "Biliran",
+   "kind": "province",
+   "towns": 8,
+   "barangays": 132
+  },
+  {
+   "code": "0701200000",
+   "name": "Bohol",
+   "kind": "province",
+   "towns": 48,
+   "barangays": 1109
+  },
+  {
+   "code": "1001300000",
+   "name": "Bukidnon",
+   "kind": "province",
+   "towns": 22,
+   "barangays": 464
+  },
+  {
+   "code": "0301400000",
+   "name": "Bulacan",
+   "kind": "province",
+   "towns": 24,
+   "barangays": 572
+  },
+  {
+   "code": "0201500000",
+   "name": "Cagayan",
+   "kind": "province",
+   "towns": 29,
+   "barangays": 820
+  },
+  {
+   "code": "0501600000",
+   "name": "Camarines Norte",
+   "kind": "province",
+   "towns": 12,
+   "barangays": 282
+  },
+  {
+   "code": "0501700000",
+   "name": "Camarines Sur",
+   "kind": "province",
+   "towns": 37,
+   "barangays": 1063
+  },
+  {
+   "code": "1001800000",
+   "name": "Camiguin",
+   "kind": "province",
+   "towns": 5,
+   "barangays": 58
+  },
+  {
+   "code": "0601900000",
+   "name": "Capiz",
+   "kind": "province",
+   "towns": 17,
+   "barangays": 473
+  },
+  {
+   "code": "0502000000",
+   "name": "Catanduanes",
+   "kind": "province",
+   "towns": 11,
+   "barangays": 315
+  },
+  {
+   "code": "0402100000",
+   "name": "Cavite",
+   "kind": "province",
+   "towns": 23,
+   "barangays": 803
+  },
+  {
+   "code": "0702200000",
+   "name": "Cebu",
+   "kind": "province",
+   "towns": 50,
+   "barangays": 1066
+  },
+  {
+   "code": "0330100000",
+   "name": "City of Angeles",
+   "kind": "city",
+   "towns": 1,
+   "barangays": 33
+  },
+  {
+   "code": "1830200000",
+   "name": "City of Bacolod",
+   "kind": "city",
+   "towns": 1,
+   "barangays": 61
+  },
+  {
+   "code": "1430300000",
+   "name": "City of Baguio",
+   "kind": "city",
+   "towns": 1,
+   "barangays": 129
+  },
+  {
+   "code": "1630400000",
+   "name": "City of Butuan",
+   "kind": "city",
+   "towns": 1,
+   "barangays": 86
+  },
+  {
+   "code": "1030500000",
+   "name": "City of Cagayan De Oro",
+   "kind": "city",
+   "towns": 1,
+   "barangays": 80
+  },
+  {
+   "code": "0730600000",
+   "name": "City of Cebu",
+   "kind": "city",
+   "towns": 1,
+   "barangays": 80
+  },
+  {
+   "code": "1130700000",
+   "name": "City of Davao",
+   "kind": "city",
+   "towns": 1,
+   "barangays": 182
+  },
+  {
+   "code": "1230800000",
+   "name": "City of General Santos",
+   "kind": "city",
+   "towns": 1,
+   "barangays": 26
+  },
+  {
+   "code": "1030900000",
+   "name": "City of Iligan",
+   "kind": "city",
+   "towns": 1,
+   "barangays": 44
+  },
+  {
+   "code": "0631000000",
+   "name": "City of Iloilo",
+   "kind": "city",
+   "towns": 1,
+   "barangays": 180
+  },
+  {
+   "code": "0990100000",
+   "name": "City of Isabela",
+   "kind": "city",
+   "towns": 1,
+   "barangays": 45
+  },
+  {
+   "code": "0731100000",
+   "name": "City of Lapu-Lapu",
+   "kind": "city",
+   "towns": 1,
+   "barangays": 30
+  },
+  {
+   "code": "0431200000",
+   "name": "City of Lucena",
+   "kind": "city",
+   "towns": 1,
+   "barangays": 33
+  },
+  {
+   "code": "0731300000",
+   "name": "City of Mandaue",
+   "kind": "city",
+   "towns": 1,
+   "barangays": 27
+  },
+  {
+   "code": "0331400000",
+   "name": "City of Olongapo",
+   "kind": "city",
+   "towns": 1,
+   "barangays": 17
+  },
+  {
+   "code": "1731500000",
+   "name": "City of Puerto Princesa",
+   "kind": "city",
+   "towns": 1,
+   "barangays": 66
+  },
+  {
+   "code": "0831600000",
+   "name": "City of Tacloban",
+   "kind": "city",
+   "towns": 1,
+   "barangays": 138
+  },
+  {
+   "code": "0931700000",
+   "name": "City of Zamboanga",
+   "kind": "city",
+   "towns": 1,
+   "barangays": 98
+  },
+  {
+   "code": "1204700000",
+   "name": "Cotabato",
+   "kind": "province",
+   "towns": 18,
+   "barangays": 480
+  },
+  {
+   "code": "1108200000",
+   "name": "Davao de Oro",
+   "kind": "province",
+   "towns": 11,
+   "barangays": 237
+  },
+  {
+   "code": "1102300000",
+   "name": "Davao del Norte",
+   "kind": "province",
+   "towns": 11,
+   "barangays": 223
+  },
+  {
+   "code": "1102400000",
+   "name": "Davao del Sur",
+   "kind": "province",
+   "towns": 10,
+   "barangays": 232
+  },
+  {
+   "code": "1108600000",
+   "name": "Davao Occidental",
+   "kind": "province",
+   "towns": 5,
+   "barangays": 105
+  },
+  {
+   "code": "1102500000",
+   "name": "Davao Oriental",
+   "kind": "province",
+   "towns": 11,
+   "barangays": 183
+  },
+  {
+   "code": "1608500000",
+   "name": "Dinagat Islands",
+   "kind": "province",
+   "towns": 7,
+   "barangays": 100
+  },
+  {
+   "code": "0802600000",
+   "name": "Eastern Samar",
+   "kind": "province",
+   "towns": 23,
+   "barangays": 597
+  },
+  {
+   "code": "0607900000",
+   "name": "Guimaras",
+   "kind": "province",
+   "towns": 5,
+   "barangays": 98
+  },
+  {
+   "code": "1402700000",
+   "name": "Ifugao",
+   "kind": "province",
+   "towns": 11,
+   "barangays": 176
+  },
+  {
+   "code": "0102800000",
+   "name": "Ilocos Norte",
+   "kind": "province",
+   "towns": 23,
+   "barangays": 559
+  },
+  {
+   "code": "0102900000",
+   "name": "Ilocos Sur",
+   "kind": "province",
+   "towns": 34,
+   "barangays": 768
+  },
+  {
+   "code": "0603000000",
+   "name": "Iloilo",
+   "kind": "province",
+   "towns": 43,
+   "barangays": 1721
+  },
+  {
+   "code": "0203100000",
+   "name": "Isabela",
+   "kind": "province",
+   "towns": 37,
+   "barangays": 1055
+  },
+  {
+   "code": "1403200000",
+   "name": "Kalinga",
+   "kind": "province",
+   "towns": 8,
+   "barangays": 153
+  },
+  {
+   "code": "0103300000",
+   "name": "La Union",
+   "kind": "province",
+   "towns": 20,
+   "barangays": 576
+  },
+  {
+   "code": "0403400000",
+   "name": "Laguna",
+   "kind": "province",
+   "towns": 30,
+   "barangays": 681
+  },
+  {
+   "code": "1003500000",
+   "name": "Lanao del Norte",
+   "kind": "province",
+   "towns": 22,
+   "barangays": 462
+  },
+  {
+   "code": "1903600000",
+   "name": "Lanao del Sur",
+   "kind": "province",
+   "towns": 40,
+   "barangays": 1164
+  },
+  {
+   "code": "0803700000",
+   "name": "Leyte",
+   "kind": "province",
+   "towns": 42,
+   "barangays": 1478
+  },
+  {
+   "code": "1908700000",
+   "name": "Maguindanao del Norte",
+   "kind": "province",
+   "towns": 13,
+   "barangays": 258
+  },
+  {
+   "code": "1908800000",
+   "name": "Maguindanao del Sur",
+   "kind": "province",
+   "towns": 24,
+   "barangays": 287
+  },
+  {
+   "code": "1704000000",
+   "name": "Marinduque",
+   "kind": "province",
+   "towns": 6,
+   "barangays": 218
+  },
+  {
+   "code": "0504100000",
+   "name": "Masbate",
+   "kind": "province",
+   "towns": 21,
+   "barangays": 550
+  },
+  {
+   "code": "1300000000",
+   "name": "Metro Manila (NCR)",
+   "kind": "area",
+   "towns": 17,
+   "barangays": 1715
+  },
+  {
+   "code": "1004200000",
+   "name": "Misamis Occidental",
+   "kind": "province",
+   "towns": 17,
+   "barangays": 490
+  },
+  {
+   "code": "1004300000",
+   "name": "Misamis Oriental",
+   "kind": "province",
+   "towns": 25,
+   "barangays": 424
+  },
+  {
+   "code": "1404400000",
+   "name": "Mountain Province",
+   "kind": "province",
+   "towns": 10,
+   "barangays": 144
+  },
+  {
+   "code": "1804500000",
+   "name": "Negros Occidental",
+   "kind": "province",
+   "towns": 31,
+   "barangays": 601
+  },
+  {
+   "code": "1804600000",
+   "name": "Negros Oriental",
+   "kind": "province",
+   "towns": 25,
+   "barangays": 557
+  },
+  {
+   "code": "0804800000",
+   "name": "Northern Samar",
+   "kind": "province",
+   "towns": 24,
+   "barangays": 569
+  },
+  {
+   "code": "0304900000",
+   "name": "Nueva Ecija",
+   "kind": "province",
+   "towns": 32,
+   "barangays": 849
+  },
+  {
+   "code": "0205000000",
+   "name": "Nueva Vizcaya",
+   "kind": "province",
+   "towns": 15,
+   "barangays": 275
+  },
+  {
+   "code": "1705100000",
+   "name": "Occidental Mindoro",
+   "kind": "province",
+   "towns": 11,
+   "barangays": 164
+  },
+  {
+   "code": "1705200000",
+   "name": "Oriental Mindoro",
+   "kind": "province",
+   "towns": 15,
+   "barangays": 426
+  },
+  {
+   "code": "1705300000",
+   "name": "Palawan",
+   "kind": "province",
+   "towns": 23,
+   "barangays": 367
+  },
+  {
+   "code": "0305400000",
+   "name": "Pampanga",
+   "kind": "province",
+   "towns": 21,
+   "barangays": 505
+  },
+  {
+   "code": "0105500000",
+   "name": "Pangasinan",
+   "kind": "province",
+   "towns": 48,
+   "barangays": 1364
+  },
+  {
+   "code": "0405600000",
+   "name": "Quezon",
+   "kind": "province",
+   "towns": 40,
+   "barangays": 1209
+  },
+  {
+   "code": "0205700000",
+   "name": "Quirino",
+   "kind": "province",
+   "towns": 6,
+   "barangays": 132
+  },
+  {
+   "code": "0405800000",
+   "name": "Rizal",
+   "kind": "province",
+   "towns": 14,
+   "barangays": 189
+  },
+  {
+   "code": "1705900000",
+   "name": "Romblon",
+   "kind": "province",
+   "towns": 17,
+   "barangays": 219
+  },
+  {
+   "code": "0806000000",
+   "name": "Samar",
+   "kind": "province",
+   "towns": 26,
+   "barangays": 951
+  },
+  {
+   "code": "1208000000",
+   "name": "Sarangani",
+   "kind": "province",
+   "towns": 7,
+   "barangays": 142
+  },
+  {
+   "code": "1806100000",
+   "name": "Siquijor",
+   "kind": "province",
+   "towns": 6,
+   "barangays": 134
+  },
+  {
+   "code": "0506200000",
+   "name": "Sorsogon",
+   "kind": "province",
+   "towns": 15,
+   "barangays": 541
+  },
+  {
+   "code": "1206300000",
+   "name": "South Cotabato",
+   "kind": "province",
+   "towns": 11,
+   "barangays": 200
+  },
+  {
+   "code": "0806400000",
+   "name": "Southern Leyte",
+   "kind": "province",
+   "towns": 19,
+   "barangays": 500
+  },
+  {
+   "code": "1999900000",
+   "name": "Special Geographic Area (BARMM)",
+   "kind": "area",
+   "towns": 8,
+   "barangays": 63
+  },
+  {
+   "code": "1206500000",
+   "name": "Sultan Kudarat",
+   "kind": "province",
+   "towns": 12,
+   "barangays": 249
+  },
+  {
+   "code": "0906600000",
+   "name": "Sulu",
+   "kind": "province",
+   "towns": 19,
+   "barangays": 410
+  },
+  {
+   "code": "1606700000",
+   "name": "Surigao del Norte",
+   "kind": "province",
+   "towns": 21,
+   "barangays": 335
+  },
+  {
+   "code": "1606800000",
+   "name": "Surigao del Sur",
+   "kind": "province",
+   "towns": 19,
+   "barangays": 310
+  },
+  {
+   "code": "0306900000",
+   "name": "Tarlac",
+   "kind": "province",
+   "towns": 18,
+   "barangays": 511
+  },
+  {
+   "code": "1907000000",
+   "name": "Tawi-Tawi",
+   "kind": "province",
+   "towns": 11,
+   "barangays": 203
+  },
+  {
+   "code": "0307100000",
+   "name": "Zambales",
+   "kind": "province",
+   "towns": 13,
+   "barangays": 230
+  },
+  {
+   "code": "0907200000",
+   "name": "Zamboanga del Norte",
+   "kind": "province",
+   "towns": 27,
+   "barangays": 691
+  },
+  {
+   "code": "0907300000",
+   "name": "Zamboanga del Sur",
+   "kind": "province",
+   "towns": 27,
+   "barangays": 681
+  },
+  {
+   "code": "0908300000",
+   "name": "Zamboanga Sibugay",
+   "kind": "province",
+   "towns": 16,
+   "barangays": 389
+  }
+ ]
+}

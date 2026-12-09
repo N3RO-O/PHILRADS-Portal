@@ -7,6 +7,9 @@ export const pdmForm = (id: string): PdmForm | undefined => PDM_FORMS.find((f) =
 
 /** The key an "Others / Iba pa" text is kept under. */
 export const otherKey = (q: Question) => `${q.id}__other`;
+/** Where a place question keeps its list pick ("<area code>|<town>|<barangay>") and its purok or street. */
+export const pickKey = (q: Question) => `${q.id}__pick`;
+export const streetKey = (q: Question) => `${q.id}__street`;
 
 /** Whether an answer has something in it. */
 export function answered(v: Answer | undefined): boolean {
@@ -75,6 +78,7 @@ export function keepAsked(form: PdmForm, a: Answers): Answers {
     out[q.id] = typeof v === 'string' ? v.trim() : v;
     const ok = otherKey(q);
     const picked = typeof v === 'string' ? [v] : Array.isArray(v) ? v : [];
+    if (q.kind === 'place') for (const k of [pickKey(q), streetKey(q)]) if (answered(a[k])) out[k] = (a[k] as string).trim();
     if ((q.kind === 'single' || q.kind === 'multi') && q.choices.some((c) => c.other && picked.includes(c.value)) && answered(a[ok])) out[ok] = (a[ok] as string).trim();
   }
   return out;
@@ -91,6 +95,10 @@ export function answerText(q: Question, a: Answers): string {
   const v = a[q.id];
   if (!answered(v)) return '';
   if (q.kind === 'text') return String(v);
+  if (q.kind === 'place') {
+    const street = a[streetKey(q)];
+    return typeof street === 'string' && street.trim() ? `${street.trim()}, ${String(v)}` : String(v);
+  }
   if (q.kind === 'grid') {
     const rows = v as Record<string, string>;
     return q.rows

@@ -39,7 +39,13 @@ export type Question =
   | (Base & { kind: 'single'; choices: Choice[] })
   | (Base & { kind: 'multi'; choices: Choice[] })
   | (Base & { kind: 'text'; long?: boolean; placeholder?: string })
-  | (Base & { kind: 'grid'; rows: { id: string; label: string }[]; cols: Choice[] });
+  | (Base & { kind: 'grid'; rows: { id: string; label: string }[]; cols: Choice[] })
+  /**
+   * A barangay picked from the PSGC list (province, city or municipality, barangay), or typed when
+   * it isn't there. Kept as words ("Sua, Malinao, Albay"); the pick is kept under `<id>__pick`
+   * and, with `street`, an optional purok, zone or street under `<id>__street`.
+   */
+  | (Base & { kind: 'place'; street?: boolean });
 
 export interface Section {
   id: string;

@@ -53,7 +53,7 @@ export const SHELTER_FORM: PdmForm = {
       title: 'I. Respondent and household information',
       questions: [
         { id: 'name', kind: 'text', label: 'Name of respondent (optional)' },
-        { id: 'barangay', kind: 'text', label: 'Barangay' },
+        { id: 'barangay', kind: 'place', label: 'Barangay' },
         { id: 'purok', kind: 'text', label: 'Purok / Zone' },
         { id: 'sex', kind: 'single', label: 'Sex of respondent', choices: [ch('male', 'Male'), ch('female', 'Female'), ch('prefer_not', 'Prefer not to say')] },
         { id: 'registered', kind: 'single', label: 'Are you the registered beneficiary?', tl: 'Kayo po ba ang mismong nakarehistrong benepisyaryo ng proyekto?', choices: [yes, no] },

@@ -1,5 +1,25 @@
 [
   {
+    "id": "2026-12-09.9",
+    "version": "1.22.0",
+    "date": "2026-12-09",
+    "title": "Pick the barangay from a list",
+    "items": [
+      {
+        "icon": "map",
+        "title": "Province, town, barangay",
+        "body": "In PDM, the barangay is now picked from the official list of all 42,010 barangays in the Philippines: choose the province, then the city or municipality, then the barangay. Type a few letters to find one fast. Works offline too.",
+        "path": "/pdm"
+      },
+      {
+        "icon": "pen",
+        "title": "Not in the list? Type it",
+        "body": "If a place is missing, tap “Not in the list? Type it instead”. The assistance form also has an optional box for the purok, zone or street.",
+        "path": "/pdm"
+      }
+    ]
+  },
+  {
     "id": "2026-12-09.8",
     "version": "1.21.1",
     "date": "2026-12-09",
