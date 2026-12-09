@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ChevronRight, ClipboardCheck, CloudUpload, Trash2, TriangleAlert } from 'lucide-react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ChevronRight, ClipboardCheck, CloudUpload, Pencil, Trash2, TriangleAlert } from 'lucide-react';
 import { useAuth } from '../components/auth/AuthProvider';
 import { InterviewRunner, readDraft } from '../components/pdm/InterviewRunner';
 import { InterviewGroups, PdmResults } from '../components/pdm/PdmResults';
@@ -11,7 +11,9 @@ import { BusyLabel } from '../components/ui/BusyLabel';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { formatDateTime, formatNumber } from '../lib/format';
-import { PDM_FORMS, answerText, pdmForm, planFor, questionTitle } from '../pdm/logic';
+import { PDM_FORMS, pdmForm, planFor } from '../pdm/logic';
+import { AnswerSheet } from '../components/pdm/AnswerSheet';
+import type { PdmResponse } from '../services/pdm/pdmService';
 import { NO_PLACE_LABEL, placeLabel } from '../pdm/places';
 import { pdmOutbox, pdmService } from '../services';
 import { dataSource } from '../config/env';
@@ -33,6 +35,7 @@ function usePending() {
 export function PdmPage() {
   const { form: formId, id } = useParams();
   const navigate = useNavigate();
+  const editing = useLocation().pathname.startsWith('/pdm/edit/');
   if (formId) {
     const form = pdmForm(formId);
     if (!form)
@@ -43,7 +46,7 @@ export function PdmPage() {
       );
     return <InterviewRunner key={form.id} form={form} onDone={() => navigate('/pdm')} />;
   }
-  if (id) return <InterviewView id={id} />;
+  if (id) return editing ? <EditInterview id={id} /> : <InterviewView id={id} />;
   return <PdmHome />;
 }
 
@@ -127,10 +130,29 @@ function Waiting() {
           </BusyLabel>
         </button>
       </div>
+      <ul className="flex flex-col gap-1.5">
+        {pending
+          .filter((p) => !p.error)
+          .map((p) => (
+            <li key={p.response.id}>
+              <Link to={`/pdm/i/${p.response.id}`} className="tile tap flex items-center gap-3 px-3.5 py-2.5 text-sm transition hover:bg-surface-raised">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold text-ink">{placeLabel(p.response.place) || NO_PLACE_LABEL}</span>
+                  <span className="block truncate text-xs text-ink-soft">
+                    {p.edit ? 'Changes to ' : ''}
+                    {pdmForm(p.response.form)?.short}, {formatDateTime(p.response.interviewedAt)}
+                  </span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+              </Link>
+            </li>
+          ))}
+      </ul>
       {refused.map((p) => (
         <div key={p.response.id} role="alert" className="flex flex-wrap items-center gap-2 rounded-xl bg-status-out/10 px-3.5 py-2.5 text-sm">
           <TriangleAlert className="h-4 w-4 shrink-0 text-status-out" aria-hidden />
           <span className="min-w-0 flex-1 text-ink">
+            {p.edit ? 'Changes to ' : ''}
             {pdmForm(p.response.form)?.short}, {formatDateTime(p.response.interviewedAt)}: {p.error}
           </span>
           <button type="button" className="chip" onClick={() => void pdmOutbox.retry(p.response.id)}>
@@ -139,7 +161,10 @@ function Waiting() {
           <button
             type="button"
             className="chip"
-            onClick={() => window.confirm('Delete this interview from the phone? It hasn’t reached the server, so it will be lost.') && void pdmOutbox.discard(p.response.id)}
+            onClick={() =>
+              window.confirm(p.edit ? 'Drop these changes? The interview stays as it was on the server.' : 'Delete this interview from the phone? It hasn’t reached the server, so it will be lost.') &&
+              void pdmOutbox.discard(p.response.id)
+            }
           >
             Delete
           </button>
@@ -171,24 +196,47 @@ function Mine({ list }: { list: PdmListState }) {
   );
 }
 
-/** One interview, read only: every question asked and its answer. */
+/** One interview: what's on the phone (not sent yet, or changes waiting) or else what's on the server. */
+function useInterview(id: string) {
+  const pending = usePending().find((p) => p.response.id === id);
+  const list = useAsyncData(() => pdmService.list());
+  const { refresh } = list;
+  useEffect(
+    () =>
+      pdmOutbox.subscribe((e) => {
+        if (e.type === 'synced') refresh();
+      }),
+    [refresh],
+  );
+  const saved = list.data?.find((x) => x.id === id);
+  return { list, pending, r: pending?.response ?? saved, saved };
+}
+
+/** The enumerator who did it, or anyone who sees every interview. */
+function useCanEdit() {
+  const { can, profile } = useAuth();
+  return (r: PdmResponse) => can('pdm.read') || (can('pdm.record') && !!profile && r.enumeratorId === profile.id) || (dataSource === 'mock' && can('pdm.record'));
+}
+
+const Missing = () => (
+  <EmptyState icon={ClipboardCheck} title="This interview isn’t here" action={<Link to="/pdm" className="btn-ghost min-h-10 px-4 text-sm">Back to PDM</Link>}>
+    It may have been deleted.
+  </EmptyState>
+);
+
+/** One interview: every question asked and its answer, with Correct and Delete for those allowed. */
 function InterviewView({ id }: { id: string }) {
   const { can } = useAuth();
+  const canEdit = useCanEdit();
   const navigate = useNavigate();
-  const list = useAsyncData(() => pdmService.list());
+  const { list, pending, r, saved } = useInterview(id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const r = list.data?.find((x) => x.id === id);
   const form = r ? pdmForm(r.form) : undefined;
 
-  if (list.status === 'loading') return <Skeleton className="h-96" />;
-  if (list.status === 'error') return <LoadError message={list.error.message} onRetry={list.refresh} />;
-  if (!r || !form)
-    return (
-      <EmptyState icon={ClipboardCheck} title="This interview isn’t here" action={<Link to="/pdm" className="btn-ghost min-h-10 px-4 text-sm">Back to PDM</Link>}>
-        It may have been deleted.
-      </EmptyState>
-    );
+  if (!pending && list.status === 'loading') return <Skeleton className="h-96" />;
+  if (!pending && list.status === 'error') return <LoadError message={list.error.message} onRetry={list.refresh} />;
+  if (!r || !form) return <Missing />;
 
   const steps = planFor(form, r.answers).steps;
   const remove = async () => {
@@ -197,6 +245,7 @@ function InterviewView({ id }: { id: string }) {
     setError(null);
     try {
       await pdmService.remove(r.id);
+      if (pending) await pdmOutbox.discard(r.id);
       navigate('/pdm?tab=list', { replace: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not delete the interview.');
@@ -215,23 +264,30 @@ function InterviewView({ id }: { id: string }) {
           {form.title}
           <br />
           {formatDateTime(r.interviewedAt)} · by {r.enumeratorName}
+          {r.editedAt && (
+            <>
+              <br />
+              Corrected {formatDateTime(r.editedAt)}
+              {r.editedByName ? ` by ${r.editedByName}` : ''}
+            </>
+          )}
         </p>
-        {r.endedEarly && <p className="self-start rounded-full bg-surface-sunken px-3 py-1 text-xs font-semibold text-ink-soft">Ended early: {r.endedEarly}</p>}
+        <div className="flex flex-wrap gap-2">
+          {r.endedEarly && <p className="rounded-full bg-surface-sunken px-3 py-1 text-xs font-semibold text-ink-soft">Ended early: {r.endedEarly}</p>}
+          {pending && (
+            <p className="flex items-center gap-1.5 rounded-full bg-uplift/10 px-3 py-1 text-xs font-semibold text-uplift">
+              <CloudUpload className="h-3.5 w-3.5" aria-hidden /> {pending.edit ? 'Changes waiting to send' : 'Waiting to send from this phone'}
+            </p>
+          )}
+        </div>
+        {canEdit(r) && (
+          <Link to={`/pdm/edit/${r.id}`} className="btn-primary mt-1 self-start">
+            <Pencil className="h-4 w-4" aria-hidden /> Correct answers
+          </Link>
+        )}
       </header>
-      {steps.map(({ section, questions }) => (
-        <section key={section.id} className="card flex flex-col gap-3" aria-label={section.title}>
-          <h3 className="font-semibold text-ink">{section.title}</h3>
-          <dl className="flex flex-col gap-3">
-            {questions.map((q) => (
-              <div key={q.id} className="flex flex-col gap-0.5">
-                <dt className="text-xs text-ink-soft">{questionTitle(q)}</dt>
-                <dd className="text-sm text-ink">{answerText(q, r.answers) || <span className="text-muted">No answer</span>}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      ))}
-      {can('pdm.read') && (
+      <AnswerSheet steps={steps} answers={r.answers} />
+      {can('pdm.read') && saved && (
         <div className="flex flex-col gap-2">
           {error && (
             <p role="alert" className="text-sm text-status-out">
@@ -248,4 +304,22 @@ function InterviewView({ id }: { id: string }) {
       )}
     </article>
   );
+}
+
+/** Correct an interview's answers: the same screens as the interview, opened on the answers. */
+function EditInterview({ id }: { id: string }) {
+  const navigate = useNavigate();
+  const canEdit = useCanEdit();
+  const { list, pending, r } = useInterview(id);
+  const form = r ? pdmForm(r.form) : undefined;
+  if (!pending && list.status === 'loading') return <Skeleton className="h-96" />;
+  if (!pending && list.status === 'error') return <LoadError message={list.error.message} onRetry={list.refresh} />;
+  if (!r || !form) return <Missing />;
+  if (!canEdit(r))
+    return (
+      <EmptyState icon={ClipboardCheck} title="You can’t correct this interview" action={<Link to={`/pdm/i/${id}`} className="btn-ghost min-h-10 px-4 text-sm">Back to the interview</Link>}>
+        Only the enumerator who did it, or an administrator or coordinator, can.
+      </EmptyState>
+    );
+  return <InterviewRunner key={r.id} form={form} editing={r} onDone={() => navigate(`/pdm/i/${id}`, { replace: true })} />;
 }

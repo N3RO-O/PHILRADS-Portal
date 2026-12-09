@@ -1,5 +1,30 @@
 [
   {
+    "id": "2026-12-09.4",
+    "version": "1.20.0",
+    "date": "2026-12-09",
+    "title": "Check and correct PDM interviews",
+    "items": [
+      {
+        "icon": "list-checks",
+        "title": "Check the answers before sending",
+        "body": "After the last part of a PDM interview, every answer is shown once more. Questions with no answer are marked, Change takes you back to fix a part, and you tick that you read the answers back before sending.",
+        "path": "/pdm"
+      },
+      {
+        "icon": "pen",
+        "title": "Correct an interview after it’s sent",
+        "body": "Open an interview and tap Correct answers. The enumerator who did it, administrators and coordinators can fix what was recorded wrongly; who did the interview and when stay the same, and the last correction is noted. Corrections made with no signal wait on the phone and send later.",
+        "path": "/pdm?tab=list"
+      },
+      {
+        "icon": "smartphone",
+        "title": "PDM works with no signal",
+        "body": "The PDM results show the last copy saved on your phone when you’re offline, and interviews waiting to send are listed so you can open and check them before they go."
+      }
+    ]
+  },
+  {
     "id": "2026-12-09.3",
     "version": "1.19.2",
     "date": "2026-12-09",

@@ -91,7 +91,8 @@ export const activitiesService: ActivitiesService = withDeviceCopy(live ? create
 export const staffBoardService: StaffBoardService = live ? createSupabaseStaffBoard(live) : mockStaffBoard;
 
 /** PDM: post-distribution monitoring interviews (enumerators fill them in; pdm.read sees them all). */
-export const pdmService: PdmService = live ? createSupabasePdmService(live) : createMockPdmService();
+// Offline, the results show the last copy saved on this phone.
+export const pdmService: PdmService = withDeviceCopy(live ? createSupabasePdmService(live) : createMockPdmService(), 'pdm', ['list']);
 /** Finished interviews wait on the phone until there's a connection. */
 export const pdmOutbox = createPdmOutbox(pdmService, async () => (live ? ((await live.auth.getSession()).data.session?.user.id ?? null) : 'sample'));
 

@@ -16,6 +16,9 @@ export interface PdmResponse {
   interviewedAt: string;
   enumeratorId: string | null;
   enumeratorName: string;
+  /** The last correction after it was sent: when, and by whom. */
+  editedAt?: string | null;
+  editedByName?: string | null;
 }
 
 export interface PdmService {
@@ -23,6 +26,8 @@ export interface PdmService {
   list(): Promise<PdmResponse[]>;
   /** Save one interview. Sending the same one again does nothing. */
   submit(r: PdmResponse): Promise<void>;
+  /** Save corrected answers to an interview already sent. */
+  update(r: PdmResponse): Promise<void>;
   remove(id: string): Promise<void>;
 }
 
@@ -46,6 +51,8 @@ interface Row {
   interviewed_at: string;
   enumerator_id: string | null;
   enumerator_name: string;
+  edited_at: string | null;
+  edited_by_name: string | null;
 }
 
 const fromRow = (r: Row): PdmResponse => ({
@@ -58,6 +65,8 @@ const fromRow = (r: Row): PdmResponse => ({
   interviewedAt: r.interviewed_at,
   enumeratorId: r.enumerator_id,
   enumeratorName: r.enumerator_name,
+  editedAt: r.edited_at,
+  editedByName: r.edited_by_name,
 });
 
 export function createSupabasePdmService(db: SupabaseClient): PdmService {
@@ -68,7 +77,7 @@ export function createSupabasePdmService(db: SupabaseClient): PdmService {
       for (let from = 0; ; from += 1000) {
         const { data, error } = await db
           .from('pdm_responses')
-          .select('id, form, form_version, answers, place, ended_early, interviewed_at, enumerator_id, enumerator_name')
+          .select('id, form, form_version, answers, place, ended_early, interviewed_at, enumerator_id, enumerator_name, edited_at, edited_by_name')
           .order('interviewed_at', { ascending: false })
           .range(from, from + 999);
         if (error) throw new Error(offline(error.message) ? 'You’re offline. Interviews show again when you’re back online.' : 'Could not load the interviews.');
@@ -94,6 +103,19 @@ export function createSupabasePdmService(db: SupabaseClient): PdmService {
         if (offline(error.message)) throw new PdmOfflineError();
         throw new Error(error.code === '42501' ? 'Your account can’t send PDM interviews. Ask an administrator.' : `The server refused it: ${error.message}`);
       }
+    },
+    async update(r) {
+      if (!navigator.onLine) throw new PdmOfflineError();
+      const { data, error } = await db
+        .from('pdm_responses')
+        .update({ form_version: r.formVersion, answers: r.answers, place: r.place, ended_early: r.endedEarly })
+        .eq('id', r.id)
+        .select('id');
+      if (error) {
+        if (offline(error.message)) throw new PdmOfflineError();
+        throw new Error(error.code === '42501' ? 'Your account can’t change this interview. Ask an administrator.' : `The server refused it: ${error.message}`);
+      }
+      if (!data?.length) throw new Error('This interview was deleted, or your account can’t change it.');
     },
     async remove(id) {
       const { error } = await db.from('pdm_responses').delete().eq('id', id);
@@ -246,6 +268,14 @@ export function createMockPdmService(): PdmService {
       const list = load();
       if (!list.some((x) => x.id === r.id)) save([r, ...list]);
     },
+    async update(r) {
+      if (!navigator.onLine) throw new PdmOfflineError();
+      const list = load();
+      const old = list.find((x) => x.id === r.id);
+      if (!old) throw new Error('This interview was deleted, or your account can’t change it.');
+      const edited: PdmResponse = { ...old, formVersion: r.formVersion, answers: r.answers, place: r.place, endedEarly: r.endedEarly, editedAt: new Date().toISOString(), editedByName: r.editedByName ?? 'You' };
+      save(list.map((x) => (x.id === r.id ? edited : x)));
+    },
     async remove(id) {
       save(load().filter((x) => x.id !== id));
     },
@@ -261,12 +291,17 @@ export interface PdmPending {
   userId: string | null;
   /** The server refused it (not a connection problem): shown, so it can be looked at. */
   error?: string;
+  /** Corrected answers to an interview already on the server (otherwise a new interview). */
+  edit?: boolean;
 }
 
 export interface PdmOutbox {
   pending(): PdmPending[];
-  /** Keep it on the phone first, then try to send it. */
-  submit(r: PdmResponse): Promise<void>;
+  /**
+   * Keep it on the phone first, then try to send it. `edit`: corrections to one already sent. A
+   * change to one still waiting here replaces it, so only the latest goes.
+   */
+  submit(r: PdmResponse, opts?: { edit?: boolean }): Promise<void>;
   /** Send what's waiting (for the signed-in person). */
   sync(): Promise<void>;
   discard(id: string): Promise<void>;
@@ -328,7 +363,7 @@ export function createPdmOutbox(inner: PdmService, currentUser: () => Promise<st
       for (const p of [...items]) {
         if (p.error || (p.userId && p.userId !== me)) continue;
         try {
-          await inner.submit(p.response);
+          await (p.edit ? inner.update(p.response) : inner.submit(p.response));
           items = items.filter((x) => x.response.id !== p.response.id);
           sent++;
         } catch (e) {
@@ -353,10 +388,13 @@ export function createPdmOutbox(inner: PdmService, currentUser: () => Promise<st
   return {
     pending: () => items,
     ready,
-    async submit(r) {
+    async submit(r, opts) {
       await ready;
       const userId = await currentUser().catch(() => null);
-      if (!items.some((x) => x.response.id === r.id)) items = [...items, { response: r, userId }];
+      const waiting = items.find((x) => x.response.id === r.id);
+      // Still waiting: send the latest answers instead (a new one stays new).
+      if (waiting) items = items.map((x) => (x === waiting ? { response: r, userId: x.userId ?? userId, ...(x.edit ? { edit: true } : {}) } : x));
+      else items = [...items, { response: r, userId, ...(opts?.edit ? { edit: true } : {}) }];
       await persist();
       emit({ type: 'pending' });
       void sync();
@@ -368,7 +406,7 @@ export function createPdmOutbox(inner: PdmService, currentUser: () => Promise<st
       emit({ type: 'pending' });
     },
     async retry(id) {
-      items = items.map((x) => (x.response.id === id ? { response: x.response, userId: x.userId } : x));
+      items = items.map((x) => (x.response.id === id ? { response: x.response, userId: x.userId, ...(x.edit ? { edit: true } : {}) } : x));
       await persist().catch(() => undefined);
       emit({ type: 'pending' });
       await sync();

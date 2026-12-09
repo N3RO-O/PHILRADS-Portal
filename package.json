@@ -1,7 +1,7 @@
 {
   "name": "philrads-staff-portal",
   "private": true,
-  "version": "1.19.2",
+  "version": "1.20.0",
   "type": "module",
   "description": "PHILRADS Staff Portal: internal staff operations PWA for Philippine Relief and Development Services, Inc.",
   "scripts": {

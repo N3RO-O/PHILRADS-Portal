@@ -21,6 +21,7 @@ export function pdmCsv(form: PdmForm, rows: PdmResponse[]): string {
     { header: 'Enumerator', value: (r) => r.enumeratorName },
     { header: 'Place', value: (r) => r.place ?? '' },
     { header: 'Ended early', value: (r) => r.endedEarly ?? '' },
+    { header: 'Corrected', value: (r) => (r.editedAt ? `${stamp(r.editedAt)}${r.editedByName ? ` by ${r.editedByName}` : ''}` : '') },
   ];
   for (const q of allQuestions(form)) {
     if (q.kind === 'grid') {

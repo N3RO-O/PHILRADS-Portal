@@ -100,7 +100,7 @@ export default function App() {
                 }
               />
             ))}
-            {['pdm', 'pdm/new/:form', 'pdm/i/:id'].map((path) => (
+            {['pdm', 'pdm/new/:form', 'pdm/i/:id', 'pdm/edit/:id'].map((path) => (
               <Route
                 key={path}
                 path={path}
