@@ -13,6 +13,7 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { formatDateTime, formatNumber } from '../lib/format';
 import { PDM_FORMS, pdmForm, planFor } from '../pdm/logic';
 import { AnswerSheet } from '../components/pdm/AnswerSheet';
+import { Interviewer } from '../components/pdm/Interviewer';
 import { matchesFor } from '../pdm/repeats';
 import type { PdmResponse } from '../services/pdm/pdmService';
 import { NO_PLACE_LABEL, placeLabel } from '../pdm/places';
@@ -265,7 +266,7 @@ function InterviewView({ id }: { id: string }) {
         <p className="text-sm text-ink-soft">
           {form.title}
           <br />
-          {formatDateTime(r.interviewedAt)} · by {r.enumeratorName}
+          {formatDateTime(r.interviewedAt)}
           {r.editedAt && (
             <>
               <br />
@@ -273,6 +274,9 @@ function InterviewView({ id }: { id: string }) {
               {r.editedByName ? ` by ${r.editedByName}` : ''}
             </>
           )}
+        </p>
+        <p className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+          Interviewed by <Interviewer id={r.enumeratorId} name={r.enumeratorName} large />
         </p>
         <div className="flex flex-wrap gap-2">
           {r.endedEarly && <p className="rounded-full bg-surface-sunken px-3 py-1 text-xs font-semibold text-ink-soft">Ended early: {r.endedEarly}</p>}
@@ -290,10 +294,11 @@ function InterviewView({ id }: { id: string }) {
             <p className="mt-0.5 text-ink-soft">Same barangay and household answers as:</p>
             <ul className="mt-1 flex flex-col gap-0.5">
               {repeats.map((x) => (
-                <li key={x.id}>
+                <li key={x.id} className="flex flex-wrap items-center gap-2">
                   <Link to={`/pdm/i/${x.id}`} className="link">
-                    {formatDateTime(x.interviewedAt)} by {x.enumeratorName}
+                    {formatDateTime(x.interviewedAt)}
                   </Link>
+                  <Interviewer id={x.enumeratorId} name={x.enumeratorName} />
                 </li>
               ))}
             </ul>

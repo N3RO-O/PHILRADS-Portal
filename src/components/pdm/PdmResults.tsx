@@ -14,6 +14,7 @@ import { findRepeats } from '../../pdm/repeats';
 import type { InterviewGroup } from '../../pdm/places';
 import type { PdmFormId } from '../../pdm/types';
 import type { PdmResponse } from '../../services/pdm/pdmService';
+import { Interviewer } from './Interviewer';
 import { PdmSummary } from './PdmSummary';
 
 export type PdmListState = ReturnType<typeof useAsyncData<PdmResponse[]>>;
@@ -24,13 +25,16 @@ const shortDay = (key: string) => formatDayKey(key).replace(/, \d{4}$/, '');
 function InterviewRow({ r, by, showForm, repeat }: { r: PdmResponse; by: 'place' | 'day'; showForm?: boolean; repeat?: boolean }) {
   const place = placeLabel(r.place) || NO_PLACE_LABEL;
   const title = by === 'place' ? `${shortDay(manilaDayKey(r.interviewedAt))}, ${formatTime(r.interviewedAt)}` : place;
-  const meta = [showForm ? pdmForm(r.form)?.short : null, by === 'day' ? formatTime(r.interviewedAt) : null, `by ${r.enumeratorName}`].filter(Boolean).join(' · ');
+  const meta = [showForm ? pdmForm(r.form)?.short : null, by === 'day' ? formatTime(r.interviewedAt) : null].filter(Boolean).join(' · ');
   return (
     <li>
       <Link to={`/pdm/i/${r.id}`} className="tap group flex items-center gap-3 rounded-lg px-3 py-2.5 transition hover:bg-surface-raised">
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold text-ink">{title}</span>
-          <span className="block truncate text-xs text-ink-soft">{meta}</span>
+          <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <Interviewer id={r.enumeratorId} name={r.enumeratorName} />
+            {meta && <span className="truncate text-xs text-ink-soft">{meta}</span>}
+          </span>
         </span>
         {repeat && (
           <span className="shrink-0 rounded-full bg-status-low/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-status-low" title="Same barangay and household answers as another interview">

@@ -1,5 +1,19 @@
 [
   {
+    "id": "2026-12-09.8",
+    "version": "1.21.1",
+    "date": "2026-12-09",
+    "title": "See who did each PDM interview",
+    "items": [
+      {
+        "icon": "users",
+        "title": "The interviewer stands out",
+        "body": "In PDM, each interview shows who did it as a highlighted name with their picture, in the lists and on the interview itself.",
+        "path": "/pdm?tab=list"
+      }
+    ]
+  },
+  {
     "id": "2026-12-09.7",
     "version": "1.21.0",
     "date": "2026-12-09",

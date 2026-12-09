@@ -12,6 +12,7 @@ import type { PdmResponse } from '../../services/pdm/pdmService';
 import { BusyLabel } from '../ui/BusyLabel';
 import { SuccessTick } from '../ui/SuccessTick';
 import { AnswerSheet, missingCount } from './AnswerSheet';
+import { Interviewer } from './Interviewer';
 import { QuestionField } from './QuestionField';
 
 interface Draft {
@@ -303,9 +304,9 @@ export function InterviewRunner({ form, onDone, editing, startPart }: { form: Pd
                 </p>
                 <ul className="mt-1.5 flex flex-col gap-0.5">
                   {repeats.slice(0, 3).map((x) => (
-                    <li key={x.id} className="text-ink">
+                    <li key={x.id} className="flex flex-wrap items-center gap-2 text-ink">
                       {placeLabel(x.place)}, {formatDateTime(x.interviewedAt)}
-                      {x.enumeratorName ? ` by ${x.enumeratorName}` : ''}
+                      {x.enumeratorName && <Interviewer id={x.enumeratorId} name={x.enumeratorName} />}
                     </li>
                   ))}
                 </ul>
