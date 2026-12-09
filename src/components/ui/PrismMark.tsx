@@ -61,10 +61,10 @@ export function PrismWord({ className = '' }: { className?: string }) {
 export function PrismLogo({ compact = false, className = '' }: { compact?: boolean; className?: string }) {
   return (
     <span className={`flex items-center gap-3 ${className}`}>
-      <PrismMark className={compact ? 'h-8 w-8' : 'h-9 w-9'} />
-      <span className="flex min-w-0 flex-col leading-tight">
-        <PrismWord className="font-display text-base tracking-[0.06em] text-ink" />
-        {!compact && <span className="text-[0.5625rem] font-semibold uppercase tracking-[0.2em] text-muted">by PHILRADS</span>}
+      <PrismMark className={compact ? 'h-8 w-8' : 'h-11 w-11'} />
+      <span className="flex min-w-0 flex-col leading-none">
+        <PrismWord className={`font-display tracking-[0.06em] text-ink ${compact ? 'text-base' : 'text-xl'}`} />
+        {!compact && <span className="mt-1.5 text-[0.625rem] font-semibold uppercase tracking-[0.2em] text-muted">by PHILRADS</span>}
       </span>
     </span>
   );

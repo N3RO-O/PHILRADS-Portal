@@ -1,5 +1,24 @@
 [
   {
+    "id": "2026-12-09.5",
+    "version": "1.20.1",
+    "date": "2026-12-09",
+    "title": "Bigger logo, quicker PDM corrections",
+    "items": [
+      {
+        "icon": "pen",
+        "title": "Correct one part of an interview",
+        "body": "Each part of a saved PDM interview has a pencil. Tap it to go straight to that part’s questions, with no scrolling.",
+        "path": "/pdm?tab=list"
+      },
+      {
+        "icon": "palette",
+        "title": "A bigger PRISM logo",
+        "body": "The logo at the top now shows PRISM by PHILRADS, larger and easier to read."
+      }
+    ]
+  },
+  {
     "id": "2026-12-09.4",
     "version": "1.20.0",
     "date": "2026-12-09",

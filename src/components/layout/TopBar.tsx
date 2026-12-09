@@ -72,9 +72,12 @@ export function TopBar({ search, onSearch, menuOpen, onOpenMenu, hideMobileSearc
             {somethingNew && <CountBadge tone="new" />}
           </span>
         </button>
-        <Link to="/" className="flex items-center gap-2 lg:hidden" aria-label="PRISM home">
-          <PrismMark className="h-8 w-8 text-ink" />
-          <PrismWord className="hidden font-display text-sm tracking-[0.06em] min-[380px]:inline" />
+        <Link to="/" className="flex shrink-0 items-center gap-2.5 lg:hidden" aria-label="PRISM by PHILRADS, home">
+          <PrismMark className="h-10 w-10 text-ink" />
+          <span className="hidden flex-col leading-none min-[340px]:flex" aria-hidden>
+            <PrismWord className="font-display text-lg tracking-[0.06em] text-ink" />
+            <span className="mt-1 text-[0.5625rem] font-semibold uppercase tracking-[0.2em] text-muted">by PHILRADS</span>
+          </span>
         </Link>
         <GlobalSearch value={search} onChange={onSearch} inputRef={desktopInput} shortcut={SHORTCUT_LABEL} className="hidden w-full max-w-md md:block" />
         <div className="ml-auto flex items-center gap-1 sm:gap-2">

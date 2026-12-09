@@ -20,11 +20,11 @@ export function Sidebar({ expanded, onToggle }: SidebarProps) {
         expanded ? 'w-64' : 'w-[4.5rem]'
       }`}
     >
-      <Link to="/" className="flex h-16 shrink-0 items-center gap-3 pl-[1.125rem]" aria-label="PRISM home">
-        <PrismMark className="h-9 w-9 shrink-0 text-ink" />
-        <span className={`flex min-w-0 flex-col leading-tight ${railLabel(expanded)}`} aria-hidden>
-          <PrismWord className="font-display text-base tracking-[0.06em] text-ink" />
-          <span className="text-[0.5625rem] font-semibold uppercase tracking-[0.2em] text-muted">by PHILRADS</span>
+      <Link to="/" className="flex h-16 shrink-0 items-center gap-3 pl-[0.875rem]" aria-label="PRISM by PHILRADS, home">
+        <PrismMark className="h-11 w-11 shrink-0 text-ink" />
+        <span className={`flex min-w-0 flex-col leading-none ${railLabel(expanded)}`} aria-hidden>
+          <PrismWord className="font-display text-xl tracking-[0.06em] text-ink" />
+          <span className="mt-1.5 text-[0.625rem] font-semibold uppercase tracking-[0.2em] text-muted">by PHILRADS</span>
         </span>
       </Link>
       {/* Scrolls when the window is too short for every module (hover labels float outside it, so nothing is clipped). */}

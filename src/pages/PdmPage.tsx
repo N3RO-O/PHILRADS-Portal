@@ -286,7 +286,7 @@ function InterviewView({ id }: { id: string }) {
           </Link>
         )}
       </header>
-      <AnswerSheet steps={steps} answers={r.answers} />
+      <AnswerSheet steps={steps} answers={r.answers} editHref={canEdit(r) ? (i) => `/pdm/edit/${r.id}?part=${i}` : undefined} />
       {can('pdm.read') && saved && (
         <div className="flex flex-col gap-2">
           {error && (
@@ -309,6 +309,7 @@ function InterviewView({ id }: { id: string }) {
 /** Correct an interview's answers: the same screens as the interview, opened on the answers. */
 function EditInterview({ id }: { id: string }) {
   const navigate = useNavigate();
+  const part = new URLSearchParams(useLocation().search).get('part');
   const canEdit = useCanEdit();
   const { list, pending, r } = useInterview(id);
   const form = r ? pdmForm(r.form) : undefined;
@@ -321,5 +322,5 @@ function EditInterview({ id }: { id: string }) {
         Only the enumerator who did it, or an administrator or coordinator, can.
       </EmptyState>
     );
-  return <InterviewRunner key={r.id} form={form} editing={r} onDone={() => navigate(`/pdm/i/${id}`, { replace: true })} />;
+  return <InterviewRunner key={r.id} form={form} editing={r} startPart={part !== null && /^\d+$/.test(part) ? Number(part) : undefined} onDone={() => navigate(`/pdm/i/${id}`, { replace: true })} />;
 }
