@@ -79,6 +79,8 @@ export function createSupabasePdmService(db: SupabaseClient): PdmService {
           .from('pdm_responses')
           .select('id, form, form_version, answers, place, ended_early, interviewed_at, enumerator_id, enumerator_name, edited_at, edited_by_name')
           .order('interviewed_at', { ascending: false })
+          // Same-second interviews stay in one order, so a page boundary can't show one twice.
+          .order('id', { ascending: true })
           .range(from, from + 999);
         if (error) throw new Error(offline(error.message) ? 'You’re offline. Interviews show again when you’re back online.' : 'Could not load the interviews.');
         all.push(...(data as Row[]).map(fromRow));
@@ -293,6 +295,8 @@ export interface PdmPending {
   error?: string;
   /** Corrected answers to an interview already on the server (otherwise a new interview). */
   edit?: boolean;
+  /** Changes each time it's saved: a send only clears the version it sent. */
+  rev?: string;
 }
 
 export interface PdmOutbox {
@@ -313,74 +317,123 @@ export interface PdmOutbox {
 
 const OUTBOX_KEY = 'pdm:outbox:v1';
 const LOCAL_OUTBOX = 'philrads.pdm.outbox.v1';
+let revCount = 0;
+const newRev = () => `${Date.now().toString(36)}.${(revCount++).toString(36)}.${Math.random().toString(36).slice(2, 8)}`;
 
 /**
  * Finished interviews wait on the phone (IndexedDB, or localStorage when that isn't available) until
  * they reach the server. Sent when the connection comes back, when the app opens and on demand.
+ *
+ * Never two of one interview: its id is made on the phone, the server stores an id once, and here
+ * one id is one entry (a later save replaces it). Every change re-reads what's kept first, so a
+ * second tab of the portal can't overwrite it, and a send only clears the version it sent: answers
+ * changed during a send go next, as corrections.
  */
-export function createPdmOutbox(inner: PdmService, currentUser: () => Promise<string | null>): PdmOutbox {
+export function createPdmOutbox(
+  inner: PdmService,
+  currentUser: () => Promise<string | null>,
+  opts: { key?: string; localKey?: string; autoSync?: boolean } = {},
+): PdmOutbox {
+  const key = opts.key ?? OUTBOX_KEY;
+  const localKey = opts.localKey ?? LOCAL_OUTBOX;
   let items: PdmPending[] = [];
   const listeners = new Set<(e: { type: 'pending' } | { type: 'synced'; count: number }) => void>();
   const emit = (e: { type: 'pending' } | { type: 'synced'; count: number }) => listeners.forEach((fn) => fn(e));
 
-  const persist = async () => {
+  /** What's kept on the phone now (another tab may have changed it). */
+  const load = async (): Promise<PdmPending[]> => {
+    let saved: PdmPending[] = [];
     try {
-      await idbPut('kv', items, OUTBOX_KEY);
-      localStorage.removeItem(LOCAL_OUTBOX);
+      saved = (await idbGet<PdmPending[]>('kv', key)) ?? [];
+    } catch {
+      /* no IndexedDB */
+    }
+    try {
+      const local = JSON.parse(localStorage.getItem(localKey) ?? '[]') as PdmPending[];
+      for (const p of local) if (!saved.some((s) => s.response.id === p.response.id)) saved.push(p);
+    } catch {
+      /* nothing kept there */
+    }
+    // One entry per interview, each with a version.
+    const out: PdmPending[] = [];
+    for (const p of saved) {
+      const item = p.rev ? p : { ...p, rev: `old.${p.response.id}` };
+      const at = out.findIndex((x) => x.response.id === item.response.id);
+      if (at >= 0) out[at] = item;
+      else out.push(item);
+    }
+    return out;
+  };
+
+  const persist = async (list: PdmPending[]) => {
+    try {
+      await idbPut('kv', list, key);
+      localStorage.removeItem(localKey);
     } catch {
       try {
-        localStorage.setItem(LOCAL_OUTBOX, JSON.stringify(items));
+        localStorage.setItem(localKey, JSON.stringify(list));
       } catch {
         throw new Error('This phone has no room to keep the interview. Free up some space and try again.');
       }
     }
   };
 
+  // Changes go one at a time, each on a fresh read.
+  let chain: Promise<unknown> = Promise.resolve();
+  const mutate = (fn: (list: PdmPending[]) => PdmPending[]): Promise<void> => {
+    const run = chain.then(async () => {
+      const next = fn(await load());
+      await persist(next);
+      items = next;
+      emit({ type: 'pending' });
+    });
+    chain = run.catch(() => undefined);
+    return run;
+  };
+
   const ready = (async () => {
-    let saved: PdmPending[] = [];
-    try {
-      saved = (await idbGet<PdmPending[]>('kv', OUTBOX_KEY)) ?? [];
-    } catch {
-      /* no IndexedDB */
-    }
-    try {
-      const local = JSON.parse(localStorage.getItem(LOCAL_OUTBOX) ?? '[]') as PdmPending[];
-      for (const p of local) if (!saved.some((s) => s.response.id === p.response.id)) saved.push(p);
-    } catch {
-      /* nothing kept there */
-    }
-    items = saved;
+    items = await load();
     if (items.length) emit({ type: 'pending' });
   })();
 
   let syncing: Promise<void> | null = null;
-  const sync = () => {
-    if (syncing) return syncing;
+  /** Something changed during a send: go round once more when it's done. */
+  let again = false;
+  const sync = (): Promise<void> => {
+    if (syncing) {
+      again = true;
+      return syncing;
+    }
     syncing = (async () => {
       await ready;
+      await chain;
       const me = await currentUser().catch(() => null);
       let sent = 0;
-      for (const p of [...items]) {
+      for (const p of await load()) {
         if (p.error || (p.userId && p.userId !== me)) continue;
         try {
           await (p.edit ? inner.update(p.response) : inner.submit(p.response));
-          items = items.filter((x) => x.response.id !== p.response.id);
           sent++;
+          // Done, unless it was changed while sending: then the change goes next, as a correction.
+          await mutate((list) => list.flatMap((x) => (x.response.id !== p.response.id ? [x] : x.rev === p.rev ? [] : [{ ...x, edit: true }]))).catch(() => undefined);
         } catch (e) {
           if (e instanceof PdmOfflineError) break;
-          items = items.map((x) => (x.response.id === p.response.id ? { ...x, error: e instanceof Error ? e.message : 'The server refused it.' } : x));
+          const error = e instanceof Error ? e.message : 'The server refused it.';
+          await mutate((list) => list.map((x) => (x.rev === p.rev ? { ...x, error } : x))).catch(() => undefined);
         }
-        await persist().catch(() => undefined);
-        emit({ type: 'pending' });
       }
       if (sent) emit({ type: 'synced', count: sent });
     })().finally(() => {
       syncing = null;
+      if (again) {
+        again = false;
+        void sync();
+      }
     });
     return syncing;
   };
 
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && opts.autoSync !== false) {
     window.addEventListener('online', () => void sync());
     void ready.then(() => (navigator.onLine && items.length ? sync() : undefined));
   }
@@ -388,27 +441,25 @@ export function createPdmOutbox(inner: PdmService, currentUser: () => Promise<st
   return {
     pending: () => items,
     ready,
-    async submit(r, opts) {
+    async submit(r, o) {
       await ready;
       const userId = await currentUser().catch(() => null);
-      const waiting = items.find((x) => x.response.id === r.id);
-      // Still waiting: send the latest answers instead (a new one stays new).
-      if (waiting) items = items.map((x) => (x === waiting ? { response: r, userId: x.userId ?? userId, ...(x.edit ? { edit: true } : {}) } : x));
-      else items = [...items, { response: r, userId, ...(opts?.edit ? { edit: true } : {}) }];
-      await persist();
-      emit({ type: 'pending' });
+      await mutate((list) => {
+        const waiting = list.find((x) => x.response.id === r.id);
+        // Still waiting: send the latest answers instead (a new one stays new).
+        if (waiting) return list.map((x) => (x === waiting ? { response: r, userId: x.userId ?? userId, rev: newRev(), ...(x.edit ? { edit: true } : {}) } : x));
+        return [...list, { response: r, userId, rev: newRev(), ...(o?.edit ? { edit: true } : {}) }];
+      });
       void sync();
     },
     sync,
     async discard(id) {
-      items = items.filter((x) => x.response.id !== id);
-      await persist().catch(() => undefined);
-      emit({ type: 'pending' });
+      await ready;
+      await mutate((list) => list.filter((x) => x.response.id !== id)).catch(() => undefined);
     },
     async retry(id) {
-      items = items.map((x) => (x.response.id === id ? { response: x.response, userId: x.userId, ...(x.edit ? { edit: true } : {}) } : x));
-      await persist().catch(() => undefined);
-      emit({ type: 'pending' });
+      await ready;
+      await mutate((list) => list.map((x) => (x.response.id === id ? { response: x.response, userId: x.userId, rev: newRev(), ...(x.edit ? { edit: true } : {}) } : x))).catch(() => undefined);
       await sync();
     },
     subscribe(fn) {

@@ -1,5 +1,18 @@
 [
   {
+    "id": "2026-12-09.6",
+    "version": "1.20.2",
+    "date": "2026-12-09",
+    "title": "Safer PDM sending",
+    "items": [
+      {
+        "icon": "smartphone",
+        "title": "No lost or doubled interviews",
+        "body": "Interviews waiting on a phone are kept safe even with the portal open in two tabs, and a correction made while an interview is sending goes right after it. Each interview is still saved once, however many times it’s sent."
+      }
+    ]
+  },
+  {
     "id": "2026-12-09.5",
     "version": "1.20.1",
     "date": "2026-12-09",
