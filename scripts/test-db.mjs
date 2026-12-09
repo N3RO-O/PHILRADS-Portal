@@ -38,6 +38,8 @@ await db.exec(`
   grant usage on schema auth to anon, authenticated, service_role;
   grant execute on all functions in schema auth to anon, authenticated, service_role;
   grant usage on schema public to anon, authenticated, service_role;
+  -- Supabase's realtime publication (tables are added to it by some migrations).
+  create publication supabase_realtime;
   -- Supabase grants table privileges to API roles by default; RLS does the filtering.
   alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
   alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
@@ -570,7 +572,7 @@ await check('the last administrator cannot be removed', () => db.query(`update p
 await check('the last administrator cannot be switched off', () => db.query(`update public.profiles set is_active = false where id = '${A}'`), true);
 await check('volunteers can read stock and upload, but not record stock', async () => {
   const r = (await db.query(`select permission_key from public.role_permissions where role_key = 'volunteer' order by 1`)).rows.map((x) => x.permission_key);
-  if (r.join() !== 'documents.upload,inventory.read,map.checkin,map.read,resources.read,response.read') throw new Error(r.join());
+  if (r.join() !== 'documents.upload,inventory.read,map.checkin,map.read,pdm.record,resources.read,response.read') throw new Error(r.join());
   return r;
 });
 await check('admin makes someone a volunteer', () => as(A, `update public.profiles set role_key = 'volunteer' where id = '${E}' returning role_key`).then(expectRows(1)));
@@ -986,8 +988,32 @@ await check('role names are final (no placeholder or TBC)', async () => {
   if (admin?.name !== 'Administrator') throw new Error(admin?.name);
 });
 
+// PDM: enumerators send interviews (once per id); pdm.read sees them all, others their own.
+const PDM1 = '10000000-0000-0000-0000-0000000000d1';
+await check('staff sends a PDM interview', () => as(B, `insert into public.pdm_responses (id, form, answers, place, interviewed_at, enumerator_name) values ('${PDM1}', 'shelter', '{"consent":"yes","barangay":"Sua"}', 'Sua', now(), 'Someone else') returning id`).then(expectRows(1)));
+await check('the same interview sent twice is refused (the app treats it as sent)', () => as(B, `insert into public.pdm_responses (id, form, answers, interviewed_at) values ('${PDM1}', 'shelter', '{}', now())`), true);
+await check('who interviewed comes from the account, not the phone', async () => {
+  const r = (await db.query(`select enumerator_id, enumerator_name from public.pdm_responses where id = '${PDM1}'`)).rows[0];
+  if (r.enumerator_id !== B || r.enumerator_name === 'Someone else') throw new Error(JSON.stringify(r));
+  return r.enumerator_name;
+});
+await check('an interview can’t be sent in someone else’s name', () => as(B, `insert into public.pdm_responses (id, form, answers, interviewed_at, enumerator_id) values (gen_random_uuid(), 'shelter', '{}', now(), '${A}') returning enumerator_id`).then((r) => { if (r.rows[0].enumerator_id !== B) throw new Error('kept ' + r.rows[0].enumerator_id); return 'stamped as sender'; }));
+await check('an unknown form is refused', () => as(B, `insert into public.pdm_responses (id, form, answers, interviewed_at) values (gen_random_uuid(), 'other', '{}', now())`), true);
+await check('staff see their own interviews', () => as(B, `select id from public.pdm_responses`).then(expectRows(2)));
+await check('staff cannot edit an interview', () => as(B, `update public.pdm_responses set place = 'x' where id = '${PDM1}'`), true);
+await check('staff cannot delete an interview', async () => {
+  await as(B, `delete from public.pdm_responses where id = '${PDM1}'`);
+  const n = (await db.query(`select count(*)::int n from public.pdm_responses where id = '${PDM1}'`)).rows[0].n;
+  if (n !== 1) throw new Error('deleted');
+  return 'still there';
+});
+await check('an inactive account cannot send an interview', () => as(C, `insert into public.pdm_responses (id, form, answers, interviewed_at) values (gen_random_uuid(), 'assistance', '{}', now())`), true);
+await check('admin (pdm.read) sees every interview', () => as(A, `select id from public.pdm_responses`).then(expectRows(2)));
+await check('admin deletes an interview', () => as(A, `delete from public.pdm_responses where id = '${PDM1}' returning id`).then(expectRows(1)));
+
 await db.exec(`set role anon`);
 await check('signed-out visitors cannot read tasks', () => db.query(`select * from public.tasks`), true);
+await check('signed-out visitors cannot read PDM interviews', () => db.query(`select * from public.pdm_responses`), true);
 await check('signed-out visitors cannot read verse reflections', () => db.query(`select * from public.verse_reflections`), true);
 await check('signed-out visitors cannot call the dashboard summary', () => db.query(`select * from public.get_dashboard_summary()`), true);
 await check('signed-out visitors cannot read the IMS snapshot', () => db.query(`select * from public.ims_inventory_snapshot`), true);

@@ -24,6 +24,7 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ defa
 const StatisticsPage = lazy(() => import('./pages/StatisticsPage').then((m) => ({ default: m.StatisticsPage })));
 const GuestAdminPage = lazy(() => import('./pages/GuestAdminPage').then((m) => ({ default: m.GuestAdminPage })));
 const TasksPage = lazy(() => import('./pages/TasksPage').then((m) => ({ default: m.TasksPage })));
+const PdmPage = lazy(() => import('./pages/PdmPage').then((m) => ({ default: m.PdmPage })));
 
 export default function App() {
   return (
@@ -99,6 +100,17 @@ export default function App() {
                 }
               />
             ))}
+            {['pdm', 'pdm/new/:form', 'pdm/i/:id'].map((path) => (
+              <Route
+                key={path}
+                path={path}
+                element={
+                  <Suspense fallback={<Skeleton className="h-96" />}>
+                    <PdmPage />
+                  </Suspense>
+                }
+              />
+            ))}
             {['forms', 'forms/:id'].map((path) => (
               <Route
                 key={path}
@@ -155,7 +167,7 @@ export default function App() {
                 </Suspense>
               }
             />
-            {MODULES.filter((m) => !['home', 'inventory', 'resources', 'response', 'staff', 'tasks', 'live-map', 'logs', 'documentation', 'projects', 'profile', 'print-docs', 'statistics', 'guest-admin'].includes(m.id)).map((m) => (
+            {MODULES.filter((m) => !['home', 'inventory', 'resources', 'response', 'staff', 'tasks', 'live-map', 'logs', 'documentation', 'projects', 'profile', 'print-docs', 'statistics', 'guest-admin', 'pdm'].includes(m.id)).map((m) => (
               <Route key={m.id} path={m.path.slice(1)} element={<ModulePlaceholderPage moduleId={m.id} />} />
             ))}
             <Route path="*" element={<NotFoundPage />} />

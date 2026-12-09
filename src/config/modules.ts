@@ -92,9 +92,9 @@ export const MODULES: ModuleConfig[] = [
     path: '/pdm',
     icon: ClipboardCheck,
     group: 'Field operations',
-    summary: 'The PDM workspace. Its scope and full name will be set once PHILRADS confirms the module definition.',
-    plannedScope: ['Scope to be confirmed by PHILRADS'],
-    soon: true,
+    summary: 'Post-distribution monitoring: interview beneficiaries with the PHILRADS PDM forms, even with no signal, and see the results.',
+    plannedScope: [],
+    permission: 'pdm.record',
   },
   {
     id: 'documentation',

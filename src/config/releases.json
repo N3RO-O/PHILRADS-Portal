@@ -1,5 +1,29 @@
 [
   {
+    "id": "2026-12-09.1",
+    "version": "1.19.0",
+    "date": "2026-12-09",
+    "title": "PDM interviews",
+    "items": [
+      {
+        "icon": "list-checks",
+        "title": "PDM is open",
+        "body": "Interview beneficiaries with the PHILRADS Post Distribution Monitoring form or the Shelter Strengthening PDM, one part at a time. Questions that don't apply are skipped, and answers like “None” or “No kit received” end the interview.",
+        "path": "/pdm"
+      },
+      {
+        "icon": "smartphone",
+        "title": "Works with no signal",
+        "body": "Finished interviews are kept on the phone and sent when there's a connection. An interview in progress is kept too, so closing the app loses nothing."
+      },
+      {
+        "icon": "file-spreadsheet",
+        "title": "Results and Excel",
+        "body": "Administrators and coordinators see every interview, a summary of each question, and can download all answers for Excel."
+      }
+    ]
+  },
+  {
     "id": "2026-11-27.5",
     "version": "1.18.0",
     "date": "2026-11-27",

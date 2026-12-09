@@ -23,7 +23,9 @@ export type PermissionKey =
   | 'map.manage'
   | 'map.checkin'
   | 'funding.read'
-  | 'guest.manage';
+  | 'guest.manage'
+  | 'pdm.record'
+  | 'pdm.read';
 
 export const DEMO_ROLES = [
   { key: 'admin', name: 'Administrator (demo)' },
@@ -34,9 +36,9 @@ export const DEMO_ROLES = [
 ] as const;
 
 export const PLACEHOLDER_ROLE_PERMISSIONS: Record<string, PermissionKey[]> = {
-  admin: ['inventory.read', 'inventory.record', 'inventory.manage', 'inventory.approve', 'activity.read', 'audit.read', 'documents.upload', 'documents.manage', 'projects.manage', 'resources.read', 'resources.manage', 'beneficiaries.record', 'tasks.read_all', 'tasks.manage', 'staff.manage', 'map.read', 'map.manage', 'map.checkin', 'funding.read', 'guest.manage'],
-  coordinator: ['inventory.read', 'inventory.record', 'activity.read', 'documents.upload', 'projects.manage', 'resources.read', 'resources.manage', 'beneficiaries.record', 'tasks.read_all', 'tasks.manage', 'map.read', 'map.manage', 'map.checkin', 'funding.read', 'guest.manage'],
-  staff: ['inventory.read', 'inventory.record', 'activity.read', 'documents.upload', 'resources.read', 'map.read', 'map.checkin'],
-  volunteer: ['inventory.read', 'documents.upload', 'resources.read', 'map.read', 'map.checkin'],
+  admin: ['inventory.read', 'inventory.record', 'inventory.manage', 'inventory.approve', 'activity.read', 'audit.read', 'documents.upload', 'documents.manage', 'projects.manage', 'resources.read', 'resources.manage', 'beneficiaries.record', 'tasks.read_all', 'tasks.manage', 'staff.manage', 'map.read', 'map.manage', 'map.checkin', 'funding.read', 'guest.manage', 'pdm.record', 'pdm.read'],
+  coordinator: ['inventory.read', 'inventory.record', 'activity.read', 'documents.upload', 'projects.manage', 'resources.read', 'resources.manage', 'beneficiaries.record', 'tasks.read_all', 'tasks.manage', 'map.read', 'map.manage', 'map.checkin', 'funding.read', 'guest.manage', 'pdm.record', 'pdm.read'],
+  staff: ['inventory.read', 'inventory.record', 'activity.read', 'documents.upload', 'resources.read', 'map.read', 'map.checkin', 'pdm.record'],
+  volunteer: ['inventory.read', 'documents.upload', 'resources.read', 'map.read', 'map.checkin', 'pdm.record'],
   viewer: ['inventory.read', 'activity.read', 'resources.read', 'map.read'],
 };

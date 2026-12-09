@@ -28,6 +28,7 @@ import { createSupabaseTaskExtras, mockTaskExtras, type TaskExtrasService } from
 import { createSupabaseReflections, mockReflections, type ReflectionsService } from './verse/reflectionsService';
 import { createMockGuestService, createSupabaseGuestService, type GuestOverview, type GuestService } from './guest/guestService';
 import { createMockForumService, createSupabaseForumService, type ForumService } from './guest/forum';
+import { createMockPdmService, createPdmOutbox, createSupabasePdmService, type PdmService } from './pdm/pdmService';
 
 export type { DashboardService } from './dashboard/types';
 export { driveUploadService, DriveNotConfiguredError } from './googleDrive';
@@ -88,6 +89,11 @@ export const activitiesService: ActivitiesService = withDeviceCopy(live ? create
 
 /** Staff Tasks: who is carrying what, accepting tasks and nudges. */
 export const staffBoardService: StaffBoardService = live ? createSupabaseStaffBoard(live) : mockStaffBoard;
+
+/** PDM: post-distribution monitoring interviews (enumerators fill them in; pdm.read sees them all). */
+export const pdmService: PdmService = live ? createSupabasePdmService(live) : createMockPdmService();
+/** Finished interviews wait on the phone until there's a connection. */
+export const pdmOutbox = createPdmOutbox(pdmService, async () => (live ? ((await live.auth.getSession()).data.session?.user.id ?? null) : 'sample'));
 
 /** Verse of the Day: short reflections staff share on today's verse. */
 export const reflectionsService: ReflectionsService = live ? createSupabaseReflections(live) : mockReflections;
