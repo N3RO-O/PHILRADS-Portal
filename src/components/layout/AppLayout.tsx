@@ -140,7 +140,7 @@ export function AppLayout() {
                   PHILRADS <span aria-hidden className="mx-1 text-ink-mute/50">/</span> <span className="text-ink-soft">{current.group}</span>
                 </p>
               )}
-              <h1 className="mt-1 text-2xl font-bold leading-tight tracking-tight text-ink sm:text-[1.75rem]">{title}</h1>
+              <h1 className="mt-1 font-display text-[1.375rem] font-normal leading-tight tracking-[0.005em] text-ink sm:text-[1.625rem]">{title}</h1>
             </div>
             {/* Today's date on Home only; the green dot on your picture says you're online. */}
             {location.pathname === '/' && (

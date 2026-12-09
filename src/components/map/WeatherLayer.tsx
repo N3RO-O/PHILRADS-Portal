@@ -316,7 +316,7 @@ function Field({ grid, hour, mode }: { grid: WeatherGrid | null; hour: number; m
       lctx.lineJoin = 'round';
       for (const [x, y, v, isLand] of spots) {
         const text = `${Math.round(v)}°`;
-        lctx.font = isLand ? '700 12px Montserrat, system-ui, sans-serif' : '600 11px Montserrat, system-ui, sans-serif';
+        lctx.font = isLand ? '700 12px Poppins, system-ui, sans-serif' : '600 11px Poppins, system-ui, sans-serif';
         lctx.lineWidth = isLand ? 3.5 : 3;
         lctx.strokeStyle = isLand ? 'rgba(20,21,25,0.85)' : 'rgba(12,30,48,0.7)';
         lctx.strokeText(text, x, y);

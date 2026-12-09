@@ -360,7 +360,7 @@
   }
   .print-report {
     display: block;
-    font: 8.5pt/1.35 Montserrat, Arial, sans-serif;
+    font: 8.5pt/1.35 Poppins, Arial, sans-serif;
     color: #111;
   }
   .print-report h1 {
@@ -431,7 +431,7 @@
   .print-certificate {
     display: flex;
     height: 180mm;
-    font-family: Montserrat, Arial, sans-serif;
+    font-family: Poppins, Arial, sans-serif;
     color: #222;
   }
   .print-certificate .frame {
@@ -609,7 +609,7 @@
   border-radius: 6px;
   background: rgba(20, 21, 24, 0.88);
   color: #fff;
-  font: 600 11px/1.45 Montserrat, system-ui, sans-serif;
+  font: 600 11px/1.45 Poppins, system-ui, sans-serif;
   padding: 1px 7px;
   box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.6);
   pointer-events: none;
@@ -661,7 +661,7 @@
 }
 .mp-initials {
   color: #fff;
-  font: 700 12px/1 Montserrat, system-ui, sans-serif;
+  font: 700 12px/1 Poppins, system-ui, sans-serif;
 }
 .mp-person .mp-tail {
   top: 33px;

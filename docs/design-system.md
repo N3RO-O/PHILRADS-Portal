@@ -72,7 +72,7 @@ labels, buttons or hints.
 
 ## Type
 
-Montserrat for everything you read, Archivo Black for the few display numbers and page titles,
+Poppins for everything you read, Archivo Black for page titles, display numbers and the wordmark,
 EB Garamond only for the verse of the day. Hierarchy comes from size and weight: section titles
 are semibold Cloud, notes are muted, figures are large and tabular.
 

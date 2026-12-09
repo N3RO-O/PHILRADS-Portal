@@ -54,7 +54,7 @@ export default {
       },
       fontFamily: {
         display: ['"Archivo Black"', '"Arial Black"', 'system-ui', 'sans-serif'],
-        sans: ['Montserrat', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'],
+        sans: ['Poppins', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'],
         serif: ['"EB Garamond"', 'Georgia', 'Cambria', 'serif'],
       },
       // Smooth motion: one soft "ease-out-quint" curve for every transition and animation.

@@ -309,7 +309,7 @@ export function PostSection() {
             {post.deleted ? 'You deleted this post. Only you can see it.' : 'This post is hidden from the guest page.'}
           </p>
         )}
-        <h1 id="guest-title" className="text-2xl font-bold leading-tight tracking-tight text-ink sm:text-[1.75rem]">
+        <h1 id="guest-title" className="font-display text-[1.375rem] font-normal leading-tight tracking-[0.005em] text-ink sm:text-[1.625rem]">
           {post.title}
         </h1>
         {post.body && <p className="whitespace-pre-wrap break-words text-base leading-relaxed text-ink">{post.body}</p>}

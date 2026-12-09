@@ -84,7 +84,7 @@ function siteIcon(s: ActivitySite, selected: boolean): L.DivIcon {
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
     tooltipAnchor: [0, -size / 2],
-    html: `<span style="display:grid;place-items:center;width:${size}px;height:${size}px;border-radius:9999px;background:${color}40;border:2px solid ${selected ? '#fff' : color};box-shadow:0 0 0 ${selected ? 6 : 3}px ${color}${selected ? '55' : '22'},0 6px 16px -6px rgba(0,0,0,.7)"><span style="display:grid;place-items:center;min-width:${n > 1 ? 18 : 8}px;height:${n > 1 ? 18 : 8}px;padding:0 4px;border-radius:9999px;background:${color};color:#1c1d21;font:700 10px/1 Montserrat,system-ui,sans-serif">${n > 1 ? n : ''}</span></span>`,
+    html: `<span style="display:grid;place-items:center;width:${size}px;height:${size}px;border-radius:9999px;background:${color}40;border:2px solid ${selected ? '#fff' : color};box-shadow:0 0 0 ${selected ? 6 : 3}px ${color}${selected ? '55' : '22'},0 6px 16px -6px rgba(0,0,0,.7)"><span style="display:grid;place-items:center;min-width:${n > 1 ? 18 : 8}px;height:${n > 1 ? 18 : 8}px;padding:0 4px;border-radius:9999px;background:${color};color:#1c1d21;font:700 10px/1 Poppins,system-ui,sans-serif">${n > 1 ? n : ''}</span></span>`,
   });
 }
 

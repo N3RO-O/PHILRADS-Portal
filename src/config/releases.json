@@ -1,5 +1,18 @@
 [
   {
+    "id": "2026-12-09.3",
+    "version": "1.19.2",
+    "date": "2026-12-09",
+    "title": "New fonts",
+    "items": [
+      {
+        "icon": "palette",
+        "title": "Cleaner, clearer text",
+        "body": "Page titles are now in bold Archivo Black, and everything you read is in Poppins, so titles stand out and the rest stays easy to read."
+      }
+    ]
+  },
+  {
     "id": "2026-12-09.2",
     "version": "1.19.1",
     "date": "2026-12-09",

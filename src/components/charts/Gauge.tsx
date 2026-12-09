@@ -20,7 +20,7 @@ export function Gauge({ value, label }: GaugeProps) {
         strokeDasharray={`${pct} 100`}
         className="transition-[stroke-dasharray] duration-700"
       />
-      <text x="100" y="96" textAnchor="middle" fontSize="30" fontWeight="700" fill="#F1F1F1" fontFamily="Montserrat, system-ui, sans-serif">
+      <text x="100" y="96" textAnchor="middle" fontSize="30" fontWeight="700" fill="#F1F1F1" fontFamily="Poppins, system-ui, sans-serif">
         {pct}%
       </text>
     </svg>

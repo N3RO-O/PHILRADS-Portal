@@ -426,7 +426,7 @@ function GuestNotFound() {
   return (
     <section aria-labelledby="guest-missing" className="flex max-w-xl flex-col items-start gap-4 py-10">
       <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-muted">Page not found</p>
-      <h1 id="guest-missing" className="text-2xl font-bold leading-tight tracking-tight text-ink sm:text-[1.75rem]">
+      <h1 id="guest-missing" className="font-display text-[1.375rem] font-normal leading-tight tracking-[0.005em] text-ink sm:text-[1.625rem]">
         This page isn’t here
       </h1>
       <p className="text-ink-soft">The link may be old or mistyped. Everything on the guest site is a tap away from the home page.</p>
@@ -913,7 +913,7 @@ function GuestScreens() {
               <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-muted">
                 PHILRADS <span aria-hidden className="mx-1 text-ink-mute/50">/</span> <span className="text-ink-soft">{sub ? 'More' : 'Guest'}</span>
               </p>
-              <h1 id="guest-title" className="mt-1 text-2xl font-bold leading-tight tracking-tight text-ink sm:text-[1.75rem]">
+              <h1 id="guest-title" className="mt-1 font-display text-[1.375rem] font-normal leading-tight tracking-[0.005em] text-ink sm:text-[1.625rem]">
                 {meta.title}
               </h1>
             </div>

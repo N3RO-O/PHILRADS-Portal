@@ -54,7 +54,7 @@ function Banner({ onCreate }: { onCreate: () => void }) {
           <PrismMark className="h-10 w-10 text-cloud sm:h-12 sm:w-12" />
         </span>
         <div className="min-w-0 flex-1 pt-3">
-          <h1 id="guest-title" className="text-[1.375rem] font-bold leading-tight tracking-tight text-ink sm:text-[1.75rem]">
+          <h1 id="guest-title" className="font-display text-[1.375rem] font-normal leading-tight tracking-[0.005em] text-ink sm:text-[1.625rem]">
             PHILRADS Community
           </h1>
           <p className="mt-0.5 inline-flex items-center gap-1.5 whitespace-nowrap text-sm text-muted">
