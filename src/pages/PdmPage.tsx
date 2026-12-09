@@ -13,6 +13,7 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { formatDateTime, formatNumber } from '../lib/format';
 import { PDM_FORMS, pdmForm, planFor } from '../pdm/logic';
 import { AnswerSheet } from '../components/pdm/AnswerSheet';
+import { matchesFor } from '../pdm/repeats';
 import type { PdmResponse } from '../services/pdm/pdmService';
 import { NO_PLACE_LABEL, placeLabel } from '../pdm/places';
 import { pdmOutbox, pdmService } from '../services';
@@ -239,6 +240,7 @@ function InterviewView({ id }: { id: string }) {
   if (!r || !form) return <Missing />;
 
   const steps = planFor(form, r.answers).steps;
+  const repeats = matchesFor(r, list.data ?? []);
   const remove = async () => {
     if (!window.confirm('Delete this interview? It will be removed from the results and the Excel file. This can’t be undone.')) return;
     setBusy(true);
@@ -280,6 +282,24 @@ function InterviewView({ id }: { id: string }) {
             </p>
           )}
         </div>
+        {repeats.length > 0 && (
+          <div className="rounded-xl border border-status-low/40 bg-status-low/10 px-3.5 py-2.5 text-sm">
+            <p className="flex items-center gap-2 font-semibold text-ink">
+              <TriangleAlert className="h-4 w-4 shrink-0 text-status-low" aria-hidden /> Possible repeat
+            </p>
+            <p className="mt-0.5 text-ink-soft">Same barangay and household answers as:</p>
+            <ul className="mt-1 flex flex-col gap-0.5">
+              {repeats.map((x) => (
+                <li key={x.id}>
+                  <Link to={`/pdm/i/${x.id}`} className="link">
+                    {formatDateTime(x.interviewedAt)} by {x.enumeratorName}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 text-xs text-ink-soft">If it’s the same household, keep one and delete the other.</p>
+          </div>
+        )}
         {canEdit(r) && (
           <Link to={`/pdm/edit/${r.id}`} className="btn-primary mt-1 self-start">
             <Pencil className="h-4 w-4" aria-hidden /> Correct answers

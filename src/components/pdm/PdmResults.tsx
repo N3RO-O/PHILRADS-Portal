@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CalendarDays, ChevronDown, ChevronRight, ClipboardCheck, Download, MapPin, X } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronRight, ClipboardCheck, Copy, Download, MapPin, X } from 'lucide-react';
 import { EmptyState, LoadError, Skeleton } from '../ui/Card';
 import { SampleBadge } from '../ui/SampleBadge';
 import { dataSource } from '../../config/env';
@@ -10,6 +10,7 @@ import { formatNumber, formatTime, manilaDayKey } from '../../lib/format';
 import { pdmCsv } from '../../pdm/exportCsv';
 import { PDM_FORMS, pdmForm } from '../../pdm/logic';
 import { NO_PLACE_LABEL, formatDayKey, groupInterviews, placeKey, placeLabel } from '../../pdm/places';
+import { findRepeats } from '../../pdm/repeats';
 import type { InterviewGroup } from '../../pdm/places';
 import type { PdmFormId } from '../../pdm/types';
 import type { PdmResponse } from '../../services/pdm/pdmService';
@@ -20,7 +21,7 @@ export type PdmListState = ReturnType<typeof useAsyncData<PdmResponse[]>>;
 const shortDay = (key: string) => formatDayKey(key).replace(/, \d{4}$/, '');
 
 /** One interview in a group: what the group doesn't already say. */
-function InterviewRow({ r, by, showForm }: { r: PdmResponse; by: 'place' | 'day'; showForm?: boolean }) {
+function InterviewRow({ r, by, showForm, repeat }: { r: PdmResponse; by: 'place' | 'day'; showForm?: boolean; repeat?: boolean }) {
   const place = placeLabel(r.place) || NO_PLACE_LABEL;
   const title = by === 'place' ? `${shortDay(manilaDayKey(r.interviewedAt))}, ${formatTime(r.interviewedAt)}` : place;
   const meta = [showForm ? pdmForm(r.form)?.short : null, by === 'day' ? formatTime(r.interviewedAt) : null, `by ${r.enumeratorName}`].filter(Boolean).join(' · ');
@@ -31,6 +32,11 @@ function InterviewRow({ r, by, showForm }: { r: PdmResponse; by: 'place' | 'day'
           <span className="block truncate text-sm font-semibold text-ink">{title}</span>
           <span className="block truncate text-xs text-ink-soft">{meta}</span>
         </span>
+        {repeat && (
+          <span className="shrink-0 rounded-full bg-status-low/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-status-low" title="Same barangay and household answers as another interview">
+            Possible repeat
+          </span>
+        )}
         {r.endedEarly && <span className="shrink-0 rounded-full bg-surface-raised px-2 py-0.5 text-[0.6875rem] font-semibold text-ink-soft">{r.endedEarly}</span>}
         <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden />
       </Link>
@@ -39,7 +45,20 @@ function InterviewRow({ r, by, showForm }: { r: PdmResponse; by: 'place' | 'day'
 }
 
 /** Interviews in folding groups, by barangay or by day, each with how many were interviewed. */
-export function InterviewGroups({ rows, by, showForm, onSummary }: { rows: PdmResponse[]; by: 'place' | 'day'; showForm?: boolean; onSummary?: (g: InterviewGroup) => void }) {
+export function InterviewGroups({
+  rows,
+  by,
+  showForm,
+  onSummary,
+  repeats,
+}: {
+  rows: PdmResponse[];
+  by: 'place' | 'day';
+  showForm?: boolean;
+  onSummary?: (g: InterviewGroup) => void;
+  /** Interviews that look like the same household as another (tagged). */
+  repeats?: Map<string, PdmResponse[]>;
+}) {
   const groups = useMemo(() => groupInterviews(rows, by), [rows, by]);
   const Icon = by === 'place' ? MapPin : CalendarDays;
   return (
@@ -70,7 +89,7 @@ export function InterviewGroups({ rows, by, showForm, onSummary }: { rows: PdmRe
               </summary>
               <ul className="flex flex-col border-t border-line p-1.5">
                 {g.rows.map((r) => (
-                  <InterviewRow key={r.id} r={r} by={by} showForm={showForm} />
+                  <InterviewRow key={r.id} r={r} by={by} showForm={showForm} repeat={repeats?.has(r.id)} />
                 ))}
               </ul>
               {onSummary && (
@@ -111,6 +130,7 @@ export function PdmResults({ list }: { list: PdmListState }) {
   const brgy = params.get('brgy');
   const day = params.get('day') ?? '';
   const sec = params.get('sec') ?? 'overview';
+  const onlyRepeats = params.get('rep') === '1';
   const set = (patch: Record<string, string | null>) =>
     setParams(
       (prev) => {
@@ -122,12 +142,15 @@ export function PdmResults({ list }: { list: PdmListState }) {
     );
 
   const formRows = useMemo(() => (list.data ?? []).filter((r) => r.form === formId), [list.data, formId]);
+  const repeats = useMemo(() => findRepeats(formRows), [formRows]);
   const inPlace = (r: PdmResponse) => brgy === null || placeKey(r.place) === brgy;
   const onDay = (r: PdmResponse) => !day || manilaDayKey(r.interviewedAt) === day;
   // Each list counts what the other filter leaves, so the numbers in it are what you'd get.
   const placeOptions = groupInterviews(formRows.filter(onDay), 'place');
   const dayOptions = groupInterviews(formRows.filter(inPlace), 'day');
-  const rows = formRows.filter((r) => inPlace(r) && onDay(r));
+  const shown = formRows.filter((r) => inPlace(r) && onDay(r));
+  const repeatsShown = shown.filter((r) => repeats.has(r.id)).length;
+  const rows = onlyRepeats ? shown.filter((r) => repeats.has(r.id)) : shown;
   const filtered = brgy !== null || !!day;
   const ended = rows.filter((r) => r.endedEarly);
   const reasons = new Map<string, number>();
@@ -153,7 +176,7 @@ export function PdmResults({ list }: { list: PdmListState }) {
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Form">
         {PDM_FORMS.map((f) => (
-          <button key={f.id} type="button" className="chip min-h-10" aria-pressed={f.id === formId} onClick={() => set({ form: f.id, brgy: null, day: null, sec: null })}>
+          <button key={f.id} type="button" className="chip min-h-10" aria-pressed={f.id === formId} onClick={() => set({ form: f.id, brgy: null, day: null, sec: null, rep: null })}>
             {f.short}
             <span className="ml-1.5 tabular-nums opacity-70">{formatNumber((list.data ?? []).filter((r) => r.form === f.id).length)}</span>
           </button>
@@ -207,6 +230,25 @@ export function PdmResults({ list }: { list: PdmListState }) {
             </p>
           )}
 
+          {repeatsShown > 0 && (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-status-low/40 bg-status-low/10 px-4 py-3 text-sm">
+              <Copy className="h-4 w-4 shrink-0 text-status-low" aria-hidden />
+              <p className="min-w-0 flex-1 text-ink">
+                {onlyRepeats ? (
+                  <>Showing only the {formatNumber(repeatsShown)} possible repeats.</>
+                ) : (
+                  <>
+                    <span className="font-semibold">{formatNumber(repeatsShown)} interviews may be the same household twice:</span> same barangay and household answers.
+                  </>
+                )}{' '}
+                <span className="text-ink-soft">Open them to compare, and delete the extra one.</span>
+              </p>
+              <button type="button" className="chip min-h-9" aria-pressed={onlyRepeats} onClick={() => set(onlyRepeats ? { rep: null } : { rep: '1', tab: 'list' })}>
+                {onlyRepeats ? 'Show all interviews' : 'Show them'}
+              </button>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Tile n={rows.length} label="Interviewed" />
             <Tile n={rows.length - ended.length} label="Completed" />
@@ -258,6 +300,7 @@ export function PdmResults({ list }: { list: PdmListState }) {
               <InterviewGroups
                 rows={rows}
                 by={by}
+                repeats={repeats}
                 onSummary={(g) => {
                   set(by === 'place' ? { brgy: g.key, tab: null, sec: null } : { day: g.key, tab: null, sec: null });
                   window.scrollTo({ top: 0, behavior: 'smooth' });
