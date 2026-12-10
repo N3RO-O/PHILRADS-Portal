@@ -133,7 +133,7 @@ export const ASSISTANCE_FORM: PdmForm = {
     },
     {
       id: 'wgq',
-      short: 'WGQ',
+      short: 'Disability (WGQ)',
       title: 'Washington Group Questions (WGQ)',
       questions: [
         wg('wg1', 'Do you have difficulty seeing, even if wearing glasses?', 'Nahihirapan ka bang makakita kahit may suot na salamin?'),

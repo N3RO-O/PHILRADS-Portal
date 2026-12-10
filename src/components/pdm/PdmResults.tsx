@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CalendarDays, ChevronDown, ChevronRight, ClipboardCheck, Copy, Download, MapPin, X } from 'lucide-react';
+import { ChartPie, CalendarDays, ChevronDown, ChevronRight, CircleCheck, CircleX, ClipboardCheck, Copy, Download, List, MapPin, Users, X } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { EmptyState, LoadError, Skeleton } from '../ui/Card';
 import { SampleBadge } from '../ui/SampleBadge';
 import { dataSource } from '../../config/env';
@@ -9,7 +10,7 @@ import { downloadCsv } from '../../lib/csv';
 import { formatNumber, formatTime, manilaDayKey } from '../../lib/format';
 import { pdmCsv } from '../../pdm/exportCsv';
 import { PDM_FORMS, pdmForm } from '../../pdm/logic';
-import { NO_PLACE_LABEL, formatDayKey, formatMonthKey, groupInterviews, inWhen, isOneDay, placeKey, placeLabel, todayKey, whenLabel } from '../../pdm/places';
+import { NO_PLACE_LABEL, formatDayKey, formatMonthKey, groupInterviews, inWhen, placeKey, placeLabel, todayKey, whenLabel } from '../../pdm/places';
 import { findRepeats } from '../../pdm/repeats';
 import type { InterviewGroup } from '../../pdm/places';
 import type { PdmFormId } from '../../pdm/types';
@@ -112,12 +113,18 @@ export function InterviewGroups({
   );
 }
 
-function Tile({ n, label, note }: { n: number; label: string; note?: string }) {
+/** A count with its own colour and icon, so the four can be told apart at a glance. */
+function Tile({ n, label, note, icon: Icon, tone }: { n: number; label: string; note?: string; icon: LucideIcon; tone: string }) {
   return (
-    <div className="tile px-4 py-3">
-      <p className="text-2xl font-semibold tabular-nums text-ink">{formatNumber(n)}</p>
-      <p className="text-xs font-semibold text-ink-soft">{label}</p>
-      {note && <p className="mt-0.5 text-[0.6875rem] leading-snug text-muted">{note}</p>}
+    <div className="tile flex items-start gap-3 px-4 py-3">
+      <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl ${tone}`} aria-hidden>
+        <Icon className="h-5 w-5" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-2xl font-semibold leading-tight tabular-nums text-ink">{formatNumber(n)}</span>
+        <span className="block text-xs font-semibold text-ink-soft">{label}</span>
+        {note && <span className="mt-0.5 block text-[0.6875rem] leading-snug text-muted">{note}</span>}
+      </span>
     </div>
   );
 }
@@ -197,13 +204,22 @@ export function PdmResults({ list }: { list: PdmListState }) {
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Form">
-        {PDM_FORMS.map((f) => (
-          <button key={f.id} type="button" className="chip min-h-10" aria-pressed={f.id === formId} onClick={() => set({ form: f.id, brgy: null, day: null, sec: null, rep: null })}>
-            {f.short}
-            <span className="ml-1.5 tabular-nums opacity-70">{formatNumber((list.data ?? []).filter((r) => r.form === f.id).length)}</span>
-          </button>
-        ))}
+      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-surface-sunken p-1" role="group" aria-label="Form">
+        {PDM_FORMS.map((f) => {
+          const on = f.id === formId;
+          return (
+            <button
+              key={f.id}
+              type="button"
+              aria-pressed={on}
+              className={`flex min-h-14 flex-col justify-center rounded-xl px-3 py-2 text-left transition ${on ? 'bg-burgundy-500 text-cloud shadow' : 'text-ink-soft hover:bg-surface-raised hover:text-ink'}`}
+              onClick={() => set({ form: f.id, brgy: null, day: null, sec: null, rep: null })}
+            >
+              <span className="text-sm font-semibold leading-tight">{f.short}</span>
+              <span className={`text-xs tabular-nums ${on ? 'text-cloud/80' : 'text-muted'}`}>{formatNumber((list.data ?? []).filter((r) => r.form === f.id).length)} interviews</span>
+            </button>
+          );
+        })}
       </div>
 
       {list.status === 'loading' ? (
@@ -216,23 +232,11 @@ export function PdmResults({ list }: { list: PdmListState }) {
         </EmptyState>
       ) : (
         <>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Time">
-            {(
-              [
-                ['', 'All time'],
-                ['month', 'This month'],
-                ['year', 'This year'],
-              ] as const
-            ).map(([w, label]) => (
-              <button key={w} type="button" className="chip min-h-9" aria-pressed={day === w} onClick={() => set({ day: w || null, sec: null })}>
-                {label}
-                <span className="ml-1.5 tabular-nums opacity-70">{formatNumber(countWhen(w))}</span>
-              </button>
-            ))}
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-ink-soft">Barangay</span>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="flex min-w-0 flex-col gap-1.5">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft">
+                <MapPin className="h-3.5 w-3.5" aria-hidden /> Barangay
+              </span>
               <select className="field" value={brgy ?? '*'} onChange={(e) => set({ brgy: e.target.value === '*' ? null : e.target.value, sec: null })}>
                 <option value="*">All barangays ({formatNumber(placeOptions.reduce((n, g) => n + g.rows.length, 0))})</option>
                 {brgy !== null && !placeOptions.some((g) => g.key === brgy) && <option value={brgy}>{brgyLabel} (0)</option>}
@@ -243,8 +247,10 @@ export function PdmResults({ list }: { list: PdmListState }) {
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-ink-soft">When</span>
+            <label className="flex min-w-0 flex-col gap-1.5">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft">
+                <CalendarDays className="h-3.5 w-3.5" aria-hidden /> When
+              </span>
               <select className="field" value={day} onChange={(e) => set({ day: e.target.value || null, sec: null })}>
                 <option value="">All time ({formatNumber(placeRows.length)})</option>
                 <option value="today">Today ({formatNumber(countWhen('today'))})</option>
@@ -274,16 +280,17 @@ export function PdmResults({ list }: { list: PdmListState }) {
               </select>
             </label>
           </div>
-          {filtered && (
-            <p className="-mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
-              <span>
-                Showing {[brgyLabel, whenText].filter(Boolean).join(', ')}
-              </span>
-              <button type="button" className="link" onClick={() => set({ brgy: null, day: null, sec: null })}>
+          <p className="-mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-soft">
+            <span>
+              Showing <span className="font-semibold text-ink">{formatNumber(rows.length)}</span> {rows.length === 1 ? 'interview' : 'interviews'} · {brgyLabel || 'all barangays'} ·{' '}
+              {whenText ? whenText.charAt(0).toLowerCase() + whenText.slice(1) : 'all time'}
+            </span>
+            {filtered && (
+              <button type="button" className="link text-xs" onClick={() => set({ brgy: null, day: null, sec: null })}>
                 <X className="h-3.5 w-3.5" aria-hidden /> Show all
               </button>
-            </p>
-          )}
+            )}
+          </p>
 
           {repeatsShown > 0 && (
             <div className="flex flex-wrap items-center gap-3 rounded-xl border border-status-low/40 bg-status-low/10 px-4 py-3 text-sm">
@@ -305,23 +312,24 @@ export function PdmResults({ list }: { list: PdmListState }) {
           )}
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Tile n={rows.length} label="Interviewed" />
-            <Tile n={rows.length - ended.length} label="Completed" />
-            <Tile n={ended.length} label="Ended early" note={[...reasons].map(([k, v]) => `${k}: ${v}`).join(', ') || undefined} />
-            <Tile n={barangays} label={barangays === 1 ? 'Barangay' : 'Barangays'} />
+            <Tile n={rows.length} label="Interviewed" icon={Users} tone="bg-uplift/15 text-uplift" />
+            <Tile n={rows.length - ended.length} label="Completed" icon={CircleCheck} tone="bg-status-in/15 text-status-in" />
+            <Tile n={ended.length} label="Ended early" note={[...reasons].map(([k, v]) => `${k}: ${v}`).join(', ') || undefined} icon={CircleX} tone="bg-status-out/15 text-status-out" />
+            <Tile n={barangays} label={barangays === 1 ? 'Barangay' : 'Barangays'} icon={MapPin} tone="bg-burgundy-500/15 text-burgundy-400" />
           </div>
 
-          <div className="flex gap-1 self-start rounded-xl bg-surface-sunken p-1" role="tablist" aria-label="View">
+          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-surface-sunken p-1" role="tablist" aria-label="View">
             {(['summary', 'list'] as const).map((t) => (
               <button
                 key={t}
                 type="button"
                 role="tab"
                 aria-selected={tab === t}
-                className={`min-h-10 rounded-lg px-4 text-sm font-semibold transition ${tab === t ? 'bg-surface-raised text-ink shadow' : 'text-ink-soft hover:text-ink'}`}
+                className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${tab === t ? 'bg-surface-raised text-ink shadow' : 'text-ink-soft hover:text-ink'}`}
                 onClick={() => set({ tab: t === 'summary' ? null : t })}
               >
-                {t === 'summary' ? 'Summary' : 'Interviews'}
+                {t === 'summary' ? <ChartPie className="h-4 w-4" aria-hidden /> : <List className="h-4 w-4" aria-hidden />}
+                {t === 'summary' ? 'Charts' : 'Interviews'}
               </button>
             ))}
           </div>
@@ -337,9 +345,7 @@ export function PdmResults({ list }: { list: PdmListState }) {
               section={sec}
               onSection={(s) => set({ sec: s === 'overview' ? null : s })}
               byPlace={brgy === null ? groupInterviews(rows, 'place') : null}
-              byDay={!isOneDay(day) ? groupInterviews(rows, 'day') : null}
               onPlace={(key) => set({ brgy: key })}
-              onDay={(key) => set({ day: key })}
               byMonth={{ months, inFilter: monthInWhen, onPick: (key) => set({ day: day === key ? null : key }) }}
             />
           ) : (

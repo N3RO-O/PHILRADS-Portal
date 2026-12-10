@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 import type { InterviewGroup } from '../../pdm/places';
 import { answered, otherKey, questionTitle } from '../../pdm/logic';
 import type { PdmForm, Question } from '../../pdm/types';
@@ -104,8 +104,11 @@ function QuestionSummary({ q, rows }: { q: Question; rows: PdmResponse[] }) {
 }
 
 /** Barangays or days, each with how many were interviewed; pressing one narrows the results to it. */
-function GroupCounts({ title, icon: Icon, groups, onPick }: { title: string; icon: typeof MapPin; groups: InterviewGroup[]; onPick: (key: string) => void }) {
-  const max = Math.max(...groups.map((g) => g.rows.length));
+function GroupCounts({ title, icon: Icon, groups: all, onPick }: { title: string; icon: typeof MapPin; groups: InterviewGroup[]; onPick: (key: string) => void }) {
+  const [more, setMore] = useState(false);
+  const max = Math.max(...all.map((g) => g.rows.length));
+  // The five with the most interviews; the rest on request.
+  const groups = more ? all : all.slice(0, 5);
   return (
     <section className="flex flex-col gap-2" aria-label={title}>
       <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
@@ -134,6 +137,11 @@ function GroupCounts({ title, icon: Icon, groups, onPick }: { title: string; ico
           );
         })}
       </ul>
+      {all.length > 5 && (
+        <button type="button" className="link self-start text-sm" onClick={() => setMore((m) => !m)}>
+          {more ? 'Show the top 5' : `Show all ${formatNumber(all.length)}`}
+        </button>
+      )}
     </section>
   );
 }
@@ -149,9 +157,7 @@ export function PdmSummary({
   section,
   onSection,
   byPlace,
-  byDay,
   onPlace,
-  onDay,
   byMonth,
 }: {
   form: PdmForm;
@@ -160,10 +166,7 @@ export function PdmSummary({
   onSection: (id: string) => void;
   /** Shown in the overview when no barangay is picked. */
   byPlace: InterviewGroup[] | null;
-  /** Shown in the overview when no date is picked. */
-  byDay: InterviewGroup[] | null;
   onPlace: (key: string) => void;
-  onDay: (key: string) => void;
   /** Interviews per month, all time (the barangay filter applies, the time filter only highlights). */
   byMonth?: { months: MonthCount[]; inFilter: (key: string) => boolean; onPick: (key: string) => void };
 }) {
@@ -171,12 +174,6 @@ export function PdmSummary({
   const at = parts.findIndex((s) => s.id === section);
   const current = at >= 0 ? parts[at] : null;
   const tabs = [{ id: 'overview', label: 'Overview' }, ...parts.map((s) => ({ id: s.id, label: s.short ?? s.title }))];
-  const nav = useRef<HTMLElement>(null);
-  // Keep the part you're on in view in the row of parts.
-  useEffect(() => {
-    const el = nav.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (el && nav.current) nav.current.scrollTo({ left: el.offsetLeft - (nav.current.clientWidth - el.clientWidth) / 2, behavior: 'smooth' });
-  }, [section]);
   const go = (id: string) => {
     onSection(id);
     document.getElementById('pdm-summary')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -185,7 +182,7 @@ export function PdmSummary({
   const next = at < parts.length - 1 ? tabs[at + 2] : null;
   return (
     <div id="pdm-summary" className="flex scroll-mt-36 flex-col gap-4">
-      <nav ref={nav} aria-label="Parts of the summary" className="relative -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+      <nav aria-label="Parts of the summary" className="flex flex-wrap gap-2">
         {tabs.map((t) => (
           <button key={t.id} type="button" className="chip min-h-9 shrink-0 whitespace-nowrap" aria-pressed={(current?.id ?? 'overview') === t.id} onClick={() => go(t.id)}>
             {t.label}
@@ -197,21 +194,9 @@ export function PdmSummary({
         <div className="flex flex-col gap-6">
           {byMonth && <MonthChart {...byMonth} />}
           {byPlace && byPlace.length > 0 && <GroupCounts title="By barangay" icon={MapPin} groups={byPlace} onPick={onPlace} />}
-          {byDay && byDay.length > 0 && <GroupCounts title="By date" icon={CalendarDays} groups={byDay} onPick={onDay} />}
-          <section className="flex flex-col gap-2" aria-label="Answers by part of the form">
-            <h3 className="text-sm font-semibold text-ink">Answers by part of the form</h3>
-            <ul className="flex flex-col gap-1">
-              {parts.map((s) => (
-                <li key={s.id}>
-                  <button type="button" className="tap flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-surface-raised" onClick={() => go(s.id)}>
-                    <span className="min-w-0 flex-1 text-sm text-ink">{s.title}</span>
-                    <span className="shrink-0 text-xs text-muted">{s.questions.length === 1 ? '1 question' : `${s.questions.length} questions`}</span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <p className="rounded-xl bg-surface-sunken px-4 py-3 text-sm text-ink-soft">
+            <span className="font-semibold text-ink">See the answers:</span> pick a part of the form above for a chart of every question.
+          </p>
         </div>
       ) : (
         <section className="flex flex-col gap-4" aria-labelledby="pdm-part">

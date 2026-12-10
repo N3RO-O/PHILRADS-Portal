@@ -1,5 +1,25 @@
 [
   {
+    "id": "2026-12-10.4",
+    "version": "1.26.0",
+    "date": "2026-12-10",
+    "title": "A simpler PDM results page",
+    "items": [
+      {
+        "icon": "sparkles",
+        "title": "Easier to read at a glance",
+        "body": "PDM results are simpler: pick the form, then the barangay and when, in one row. A line says what you are looking at, and the four counts each have their own colour and icon.",
+        "path": "/pdm"
+      },
+      {
+        "icon": "chart",
+        "title": "Charts or interviews",
+        "body": "Two big tabs switch between the charts and the list of interviews. The parts of the form now all show at once, with plain names, and the overview shows the top five barangays.",
+        "path": "/pdm"
+      }
+    ]
+  },
+  {
     "id": "2026-12-10.3",
     "version": "1.25.0",
     "date": "2026-12-10",

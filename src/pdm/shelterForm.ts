@@ -254,7 +254,7 @@ export const SHELTER_FORM: PdmForm = {
     },
     {
       id: 'simex',
-      short: 'SIMEX',
+      short: 'Simulation (SIMEX)',
       title: 'IV. Knowledge and application of learnings from the simulation exercise',
       questions: [
         {

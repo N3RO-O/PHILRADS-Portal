@@ -78,6 +78,3 @@ export function whenLabel(when: When, today = todayKey()): string {
   if (DAY.test(when)) return formatDayKey(when);
   return when;
 }
-
-/** A single day: the overview's "By date" list then has nothing to split. */
-export const isOneDay = (when: When) => when === 'today' || DAY.test(when);
