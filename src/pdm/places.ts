@@ -47,3 +47,37 @@ export function groupInterviews(rows: PdmResponse[], by: 'place' | 'day'): Inter
     ? groups.sort((a, b) => (a.key === '') !== (b.key === '') ? (a.key === '' ? 1 : -1) : b.rows.length - a.rows.length || a.label.localeCompare(b.label))
     : groups.sort((a, b) => b.key.localeCompare(a.key));
 }
+
+/**
+ * The time filter (`day` in the address): 'today', 'month' (this month), 'year' (this year), a month
+ * ("2026-12") or a day ("2026-12-09"), all in Philippine time. Empty means all time.
+ */
+export type When = string;
+const MONTH = /^\d{4}-\d{2}$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+export const todayKey = () => manilaDayKey(new Date().toISOString());
+export const formatMonthKey = (key: string) => new Intl.DateTimeFormat('en-PH', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${key}-01T00:00:00Z`));
+
+/** Whether an interview on this day (YYYY-MM-DD, Philippine time) is in the time filter. */
+export function inWhen(when: When, dayKey: string, today = todayKey()): boolean {
+  if (!when) return true;
+  if (when === 'today') return dayKey === today;
+  if (when === 'month') return dayKey.slice(0, 7) === today.slice(0, 7);
+  if (when === 'year') return dayKey.slice(0, 4) === today.slice(0, 4);
+  if (MONTH.test(when)) return dayKey.slice(0, 7) === when;
+  return dayKey === when;
+}
+
+/** "Today", "This month (December 2026)", "December 2026", "Wed, Dec 9, 2026". */
+export function whenLabel(when: When, today = todayKey()): string {
+  if (!when) return 'All time';
+  if (when === 'today') return 'Today';
+  if (when === 'month') return `This month (${formatMonthKey(today.slice(0, 7))})`;
+  if (when === 'year') return `This year (${today.slice(0, 4)})`;
+  if (MONTH.test(when)) return formatMonthKey(when);
+  if (DAY.test(when)) return formatDayKey(when);
+  return when;
+}
+
+/** A single day: the overview's "By date" list then has nothing to split. */
+export const isOneDay = (when: When) => when === 'today' || DAY.test(when);

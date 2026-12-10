@@ -1,5 +1,25 @@
 [
   {
+    "id": "2026-12-10.2",
+    "version": "1.24.0",
+    "date": "2026-12-10",
+    "title": "PDM charts and time filters",
+    "items": [
+      {
+        "icon": "chart",
+        "title": "Pie and bar charts",
+        "body": "In the PDM summary, questions with one answer each (like sex) now show a coloured pie chart beside coloured bars. Point at or tap a slice or a bar to see its count and percentage.",
+        "path": "/pdm"
+      },
+      {
+        "icon": "calendar",
+        "title": "This month, this year, any month",
+        "body": "Narrow the results to all time, this month or this year with one tap, or pick a month or a day; it works together with the barangay filter.",
+        "path": "/pdm"
+      }
+    ]
+  },
+  {
     "id": "2026-12-10.1",
     "version": "1.23.0",
     "date": "2026-12-10",

@@ -5,6 +5,7 @@ import { answered, otherKey, questionTitle } from '../../pdm/logic';
 import type { PdmForm, Question } from '../../pdm/types';
 import type { PdmResponse } from '../../services/pdm/pdmService';
 import { formatNumber } from '../../lib/format';
+import { ChoiceChart } from './ChoiceChart';
 
 const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
 
@@ -61,20 +62,19 @@ function QuestionSummary({ q, rows }: { q: Question; rows: PdmResponse[] }) {
     const others = asked.map((r) => r.answers[otherKey(q)]).filter((v): v is string => typeof v === 'string' && !!v);
     body = (
       <>
-        <ul className="flex flex-col gap-2.5">
-          {q.choices.map((c) => (
-            <Bar
-              key={c.value}
-              label={c.label}
-              tl={c.tl}
-              n={asked.filter((r) => {
-                const v = r.answers[q.id];
-                return v === c.value || (Array.isArray(v) && v.includes(c.value));
-              }).length}
-              of={n}
-            />
-          ))}
-        </ul>
+        <ChoiceChart
+          multi={q.kind === 'multi'}
+          of={n}
+          items={q.choices.map((c) => ({
+            key: c.value,
+            label: c.label,
+            tl: c.tl,
+            n: asked.filter((r) => {
+              const v = r.answers[q.id];
+              return v === c.value || (Array.isArray(v) && v.includes(c.value));
+            }).length,
+          }))}
+        />
         {others.length > 0 && <p className="text-xs text-ink-soft">Others: {others.join('; ')}</p>}
       </>
     );

@@ -5,6 +5,15 @@
 @layer base {
   /* Theme colours (R G B), used by tailwind.config.js. Dark is the default; Profile switches it. */
   :root {
+    /* Chart series, in this fixed order (checked for colour-blind separation on both themes). */
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --series-6: #0aac23;
+    --series-7: #9887ef;
+    --series-8: #eb6263;
     --page: 28 29 33;
     --surface: 38 39 44;
     --surface-sunken: 32 33 37;
@@ -33,6 +42,14 @@
    * on panels and on sunken fields.
    */
   :root[data-theme='light'] {
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --series-3: #00b894;
+    --series-4: #f2a600;
+    --series-5: #ee7fac;
+    --series-6: #008a17;
+    --series-7: #6a4ce2;
+    --series-8: #ec4647;
     --page: 241 245 249;
     --surface: 248 250 252;
     --surface-sunken: 226 232 240;

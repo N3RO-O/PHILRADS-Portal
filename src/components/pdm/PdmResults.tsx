@@ -9,7 +9,7 @@ import { downloadCsv } from '../../lib/csv';
 import { formatNumber, formatTime, manilaDayKey } from '../../lib/format';
 import { pdmCsv } from '../../pdm/exportCsv';
 import { PDM_FORMS, pdmForm } from '../../pdm/logic';
-import { NO_PLACE_LABEL, formatDayKey, groupInterviews, placeKey, placeLabel } from '../../pdm/places';
+import { NO_PLACE_LABEL, formatDayKey, formatMonthKey, groupInterviews, inWhen, isOneDay, placeKey, placeLabel, todayKey, whenLabel } from '../../pdm/places';
 import { findRepeats } from '../../pdm/repeats';
 import type { InterviewGroup } from '../../pdm/places';
 import type { PdmFormId } from '../../pdm/types';
@@ -148,10 +148,15 @@ export function PdmResults({ list }: { list: PdmListState }) {
   const formRows = useMemo(() => (list.data ?? []).filter((r) => r.form === formId), [list.data, formId]);
   const repeats = useMemo(() => findRepeats(formRows), [formRows]);
   const inPlace = (r: PdmResponse) => brgy === null || placeKey(r.place) === brgy;
-  const onDay = (r: PdmResponse) => !day || manilaDayKey(r.interviewedAt) === day;
+  const today = todayKey();
+  const onDay = (r: PdmResponse) => inWhen(day, manilaDayKey(r.interviewedAt), today);
   // Each list counts what the other filter leaves, so the numbers in it are what you'd get.
   const placeOptions = groupInterviews(formRows.filter(onDay), 'place');
-  const dayOptions = groupInterviews(formRows.filter(inPlace), 'day');
+  const placeRows = formRows.filter(inPlace);
+  const dayOptions = groupInterviews(placeRows, 'day');
+  const monthOptions = [...new Set(dayOptions.map((g) => g.key.slice(0, 7)))].map((m) => ({ key: m, n: placeRows.filter((r) => manilaDayKey(r.interviewedAt).startsWith(m)).length }));
+  const countWhen = (w: string) => placeRows.filter((r) => inWhen(w, manilaDayKey(r.interviewedAt), today)).length;
+  const whenText = day ? whenLabel(day, today) : '';
   const shown = formRows.filter((r) => inPlace(r) && onDay(r));
   const repeatsShown = shown.filter((r) => repeats.has(r.id)).length;
   const rows = onlyRepeats ? shown.filter((r) => repeats.has(r.id)) : shown;
@@ -163,7 +168,7 @@ export function PdmResults({ list }: { list: PdmListState }) {
   const brgyLabel = brgy === null ? '' : brgy === '' ? NO_PLACE_LABEL : (placeOptions.find((g) => g.key === brgy)?.label ?? brgy);
 
   const download = () => {
-    const parts = ['PDM', form.short, brgyLabel, day || new Date().toISOString().slice(0, 10)].filter(Boolean);
+    const parts = ['PDM', form.short, brgyLabel, day ? whenText.replace(/[(),]/g, '') : today].filter(Boolean);
     downloadCsv(`${parts.join(' ')}.csv`, pdmCsv(form, rows));
   };
 
@@ -197,6 +202,20 @@ export function PdmResults({ list }: { list: PdmListState }) {
         </EmptyState>
       ) : (
         <>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Time">
+            {(
+              [
+                ['', 'All time'],
+                ['month', 'This month'],
+                ['year', 'This year'],
+              ] as const
+            ).map(([w, label]) => (
+              <button key={w} type="button" className="chip min-h-9" aria-pressed={day === w} onClick={() => set({ day: w || null, sec: null })}>
+                {label}
+                <span className="ml-1.5 tabular-nums opacity-70">{formatNumber(countWhen(w))}</span>
+              </button>
+            ))}
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold text-ink-soft">Barangay</span>
@@ -211,22 +230,40 @@ export function PdmResults({ list }: { list: PdmListState }) {
               </select>
             </label>
             <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-ink-soft">Date of interview</span>
+              <span className="text-xs font-semibold text-ink-soft">When</span>
               <select className="field" value={day} onChange={(e) => set({ day: e.target.value || null, sec: null })}>
-                <option value="">All dates ({formatNumber(dayOptions.reduce((n, g) => n + g.rows.length, 0))})</option>
-                {day && !dayOptions.some((g) => g.key === day) && <option value={day}>{formatDayKey(day)} (0)</option>}
-                {dayOptions.map((g) => (
-                  <option key={g.key} value={g.key}>
-                    {g.label} ({formatNumber(g.rows.length)})
-                  </option>
-                ))}
+                <option value="">All time ({formatNumber(placeRows.length)})</option>
+                <option value="today">Today ({formatNumber(countWhen('today'))})</option>
+                <option value="month">This month ({formatNumber(countWhen('month'))})</option>
+                <option value="year">This year ({formatNumber(countWhen('year'))})</option>
+                {day && !['today', 'month', 'year'].includes(day) && !dayOptions.some((g) => g.key === day) && !monthOptions.some((m) => m.key === day) && (
+                  <option value={day}>{whenText} (0)</option>
+                )}
+                {monthOptions.length > 0 && (
+                  <optgroup label="Month">
+                    {monthOptions.map((m) => (
+                      <option key={m.key} value={m.key}>
+                        {formatMonthKey(m.key)} ({formatNumber(m.n)})
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {dayOptions.length > 0 && (
+                  <optgroup label="Day">
+                    {dayOptions.map((g) => (
+                      <option key={g.key} value={g.key}>
+                        {g.label} ({formatNumber(g.rows.length)})
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
             </label>
           </div>
           {filtered && (
             <p className="-mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
               <span>
-                Showing {[brgyLabel, day ? formatDayKey(day) : ''].filter(Boolean).join(', ')}
+                Showing {[brgyLabel, whenText].filter(Boolean).join(', ')}
               </span>
               <button type="button" className="link" onClick={() => set({ brgy: null, day: null, sec: null })}>
                 <X className="h-3.5 w-3.5" aria-hidden /> Show all
@@ -277,7 +314,7 @@ export function PdmResults({ list }: { list: PdmListState }) {
 
           {!rows.length ? (
             <EmptyState icon={ClipboardCheck} title="No interviews match">
-              Nothing for {[brgyLabel, day ? formatDayKey(day) : ''].filter(Boolean).join(' on ')}. Pick another barangay or date.
+              Nothing for {[brgyLabel, whenText].filter(Boolean).join(', ')}. Pick another barangay or time.
             </EmptyState>
           ) : tab === 'summary' ? (
             <PdmSummary
@@ -286,7 +323,7 @@ export function PdmResults({ list }: { list: PdmListState }) {
               section={sec}
               onSection={(s) => set({ sec: s === 'overview' ? null : s })}
               byPlace={brgy === null ? groupInterviews(rows, 'place') : null}
-              byDay={!day ? groupInterviews(rows, 'day') : null}
+              byDay={!isOneDay(day) ? groupInterviews(rows, 'day') : null}
               onPlace={(key) => set({ brgy: key })}
               onDay={(key) => set({ day: key })}
             />
