@@ -1,5 +1,25 @@
 [
   {
+    "id": "2026-12-10.1",
+    "version": "1.23.0",
+    "date": "2026-12-10",
+    "title": "Only administrators change PDM interviews",
+    "items": [
+      {
+        "icon": "lock",
+        "title": "Corrections and deletions by administrators",
+        "body": "Only administrators can now correct or delete a PDM interview. Coordinators still see every interview, the summary and the Excel file; enumerators still see their own.",
+        "path": "/pdm?tab=list"
+      },
+      {
+        "icon": "sparkles",
+        "title": "A pop-up when it’s done",
+        "body": "Saving corrections or deleting an interview now shows a short pop-up saying it worked.",
+        "path": "/pdm?tab=list"
+      }
+    ]
+  },
+  {
     "id": "2026-12-09.9",
     "version": "1.22.0",
     "date": "2026-12-09",

@@ -57,7 +57,18 @@ export function readDraft(form: string): Draft | null {
  * `editing`: correct an interview already finished (sent, or still waiting on this phone), opened on
  * the answers or, with `startPart`, straight on that part's questions.
  */
-export function InterviewRunner({ form, onDone, editing, startPart }: { form: PdmForm; onDone: () => void; editing?: PdmResponse; startPart?: number }) {
+export function InterviewRunner({
+  form,
+  onDone,
+  editing,
+  startPart,
+}: {
+  form: PdmForm;
+  /** Called on leaving; after saving changes (`editing`), with whether they were sent at once. */
+  onDone: (saved?: { sentNow: boolean }) => void;
+  editing?: PdmResponse;
+  startPart?: number;
+}) {
   const { profile } = useAuth();
   const online = useOnlineStatus();
   const [draft, setDraft] = useState<Draft>(() =>
@@ -179,9 +190,10 @@ export function InterviewRunner({ form, onDone, editing, startPart }: { form: Pd
       }
       // Give a quick send a moment, to say "Sent" rather than "Waiting" when there's signal.
       await new Promise((r) => setTimeout(r, online ? 900 : 0));
-      setFinished({
-        sentNow: !pdmOutbox.pending().some((p) => p.response.id === response.id),
-      });
+      const sentNow = !pdmOutbox.pending().some((p) => p.response.id === response.id);
+      // Changes: back to the interview, where a pop-up says they were saved.
+      if (editing) return onDone({ sentNow });
+      setFinished({ sentNow });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The interview could not be kept on this phone.');
     } finally {
@@ -208,7 +220,7 @@ export function InterviewRunner({ form, onDone, editing, startPart }: { form: Pd
         {!editing && <blockquote className="max-w-md rounded-xl bg-surface-sunken px-4 py-3 text-left text-sm italic text-ink-soft">{form.thanks}</blockquote>}
         <div className="flex w-full max-w-md flex-col gap-2 sm:flex-row">
           {editing ? (
-            <button type="button" className="btn-primary flex-1" onClick={onDone}>
+            <button type="button" className="btn-primary flex-1" onClick={() => onDone()}>
               Back to the interview
             </button>
           ) : (
@@ -216,7 +228,7 @@ export function InterviewRunner({ form, onDone, editing, startPart }: { form: Pd
               <button type="button" className="btn-primary flex-1" onClick={() => (setDraft(fresh()), setFinished(null), setChecked(false))}>
                 Start another interview
               </button>
-              <button type="button" className="btn-ghost flex-1" onClick={onDone}>
+              <button type="button" className="btn-ghost flex-1" onClick={() => onDone()}>
                 Back to PDM
               </button>
             </>
@@ -312,7 +324,7 @@ export function InterviewRunner({ form, onDone, editing, startPart }: { form: Pd
                 </ul>
                 <p className="mt-1.5 text-ink-soft">
                   {editing
-                    ? 'If it’s the same household, tell your coordinator so one can be deleted.'
+                    ? 'If it’s the same household, keep one and delete the other.'
                     : 'Ask the person if they were interviewed already. If they were, don’t send this one: go back and start over. If it’s a different household, send it.'}
                 </p>
               </div>

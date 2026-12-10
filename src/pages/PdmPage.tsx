@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ChevronRight, ClipboardCheck, CloudUpload, Pencil, Trash2, TriangleAlert } from 'lucide-react';
 import { useAuth } from '../components/auth/AuthProvider';
@@ -8,6 +8,7 @@ import type { PdmListState } from '../components/pdm/PdmResults';
 import { EmptyState, LoadError, Skeleton } from '../components/ui/Card';
 import { SampleBadge } from '../components/ui/SampleBadge';
 import { BusyLabel } from '../components/ui/BusyLabel';
+import { SuccessPopup } from '../components/ui/SuccessPopup';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { formatDateTime, formatNumber } from '../lib/format';
@@ -35,6 +36,33 @@ function usePending() {
  * and the Excel download.
  */
 export function PdmPage() {
+  return (
+    <>
+      <PdmRoutes />
+      <DonePopup />
+    </>
+  );
+}
+
+/** What a finished change shows, passed along in the navigation state as `flash`. */
+const FLASH = {
+  saved: { title: 'Changes saved', message: 'The PDM results show the corrected answers.' },
+  'saved-offline': { title: 'Changes saved on this phone', message: 'They’ll be sent by themselves when there’s signal.' },
+  deleted: { title: 'Interview deleted', message: 'It’s no longer in the results or the Excel file.' },
+} as const;
+export type PdmFlash = keyof typeof FLASH;
+
+/** The success pop-up after saving changes or deleting an interview. */
+function DonePopup() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const key = (location.state as { flash?: PdmFlash } | null)?.flash;
+  const shown = key && key in FLASH ? FLASH[key] : null;
+  const close = useCallback(() => navigate(`${location.pathname}${location.search}`, { replace: true, state: null }), [navigate, location.pathname, location.search]);
+  return <SuccessPopup open={!!shown} title={shown?.title ?? ''} message={shown?.message} onClose={close} />;
+}
+
+function PdmRoutes() {
   const { form: formId, id } = useParams();
   const navigate = useNavigate();
   const editing = useLocation().pathname.startsWith('/pdm/edit/');
@@ -214,10 +242,10 @@ function useInterview(id: string) {
   return { list, pending, r: pending?.response ?? saved, saved };
 }
 
-/** The enumerator who did it, or anyone who sees every interview. */
+/** Only administrators (pdm.manage) correct or delete an interview. */
 function useCanEdit() {
-  const { can, profile } = useAuth();
-  return (r: PdmResponse) => can('pdm.read') || (can('pdm.record') && !!profile && r.enumeratorId === profile.id) || (dataSource === 'mock' && can('pdm.record'));
+  const { can } = useAuth();
+  return (_r: PdmResponse) => can('pdm.manage');
 }
 
 const Missing = () => (
@@ -249,7 +277,7 @@ function InterviewView({ id }: { id: string }) {
     try {
       await pdmService.remove(r.id);
       if (pending) await pdmOutbox.discard(r.id);
-      navigate('/pdm?tab=list', { replace: true });
+      navigate('/pdm?tab=list', { replace: true, state: { flash: 'deleted' satisfies PdmFlash } });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not delete the interview.');
       setBusy(false);
@@ -302,7 +330,9 @@ function InterviewView({ id }: { id: string }) {
                 </li>
               ))}
             </ul>
-            <p className="mt-1 text-xs text-ink-soft">If it’s the same household, keep one and delete the other.</p>
+            <p className="mt-1 text-xs text-ink-soft">
+              {canEdit(r) ? 'If it’s the same household, keep one and delete the other.' : 'If it’s the same household, tell an administrator so one can be deleted.'}
+            </p>
           </div>
         )}
         {canEdit(r) && (
@@ -312,7 +342,7 @@ function InterviewView({ id }: { id: string }) {
         )}
       </header>
       <AnswerSheet steps={steps} answers={r.answers} editHref={canEdit(r) ? (i) => `/pdm/edit/${r.id}?part=${i}` : undefined} />
-      {can('pdm.read') && saved && (
+      {can('pdm.manage') && saved && (
         <div className="flex flex-col gap-2">
           {error && (
             <p role="alert" className="text-sm text-status-out">
@@ -344,8 +374,18 @@ function EditInterview({ id }: { id: string }) {
   if (!canEdit(r))
     return (
       <EmptyState icon={ClipboardCheck} title="You can’t correct this interview" action={<Link to={`/pdm/i/${id}`} className="btn-ghost min-h-10 px-4 text-sm">Back to the interview</Link>}>
-        Only the enumerator who did it, or an administrator or coordinator, can.
+        Only an administrator can correct or delete an interview.
       </EmptyState>
     );
-  return <InterviewRunner key={r.id} form={form} editing={r} startPart={part !== null && /^\d+$/.test(part) ? Number(part) : undefined} onDone={() => navigate(`/pdm/i/${id}`, { replace: true })} />;
+  return (
+    <InterviewRunner
+      key={r.id}
+      form={form}
+      editing={r}
+      startPart={part !== null && /^\d+$/.test(part) ? Number(part) : undefined}
+      onDone={(saved) =>
+        navigate(`/pdm/i/${id}`, { replace: true, state: saved ? { flash: (saved.sentNow ? 'saved' : 'saved-offline') satisfies PdmFlash } : undefined })
+      }
+    />
+  );
 }
