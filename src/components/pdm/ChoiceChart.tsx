@@ -22,13 +22,15 @@ function ringPath(a0: number, a1: number, R: number, r: number) {
 }
 
 /**
- * How people answered one choice question: a pie (a ring) with a coloured bar for each choice when
+ * How people answered one choice question: a coloured bar for each choice, and a pie (a ring) too when
  * each person gave one answer and there are a few choices, otherwise bars alone. The bars carry
  * the names, counts and percentages, so they're the legend too. Hovering, focusing or tapping a
  * slice or a bar shows its numbers and picks it out in both.
  */
 export function ChoiceChart({ items, of, multi }: { items: ChoiceCount[]; of: number; multi: boolean }) {
   const pie = !multi && items.length <= PIE_MAX && of > 0;
+  // Each choice its own colour, up to the eight colours that stay apart; past that, one colour.
+  const colored = items.length <= 8;
   const [active, setActive] = useState<number | null>(null);
   const [tip, setTip] = useState<{ x: number; y: number } | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -109,7 +111,7 @@ export function ChoiceChart({ items, of, multi }: { items: ChoiceCount[]; of: nu
               >
                 <span className="flex items-baseline justify-between gap-3 text-sm">
                   <span className="flex min-w-0 items-baseline gap-2 text-ink">
-                    {pie && <span className="h-2.5 w-2.5 shrink-0 translate-y-px rounded-sm" style={{ background: series(i) }} aria-hidden />}
+                    {colored && <span className="h-2.5 w-2.5 shrink-0 translate-y-px rounded-sm" style={{ background: series(i) }} aria-hidden />}
                     <span>
                       {it.label}
                       {it.tl && <span className="ml-1.5 text-xs italic text-muted">{it.tl}</span>}
@@ -120,7 +122,7 @@ export function ChoiceChart({ items, of, multi }: { items: ChoiceCount[]; of: nu
                   </span>
                 </span>
                 <span className="h-2 overflow-hidden rounded-full bg-surface-sunken" aria-hidden>
-                  <span className={`block h-full rounded-full transition-[width] duration-500 ${pie ? '' : 'bg-burgundy-500'}`} style={{ width: `${p}%`, background: pie ? series(i) : undefined }} />
+                  <span className={`block h-full rounded-full transition-[width] duration-500 ${colored ? '' : 'bg-burgundy-500'}`} style={{ width: `${p}%`, background: colored ? series(i) : undefined }} />
                 </span>
               </li>
             );
@@ -135,7 +137,7 @@ export function ChoiceChart({ items, of, multi }: { items: ChoiceCount[]; of: nu
           style={{ left: Math.min(Math.max(tip.x, 90), (box.current?.clientWidth ?? 0) - 90), top: tip.y - 10 }}
         >
           <p className="flex items-center gap-2 font-semibold text-ink">
-            {pie && <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: series(active!) }} aria-hidden />}
+            {colored && <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: series(active!) }} aria-hidden />}
             {a.label}
           </p>
           <p className="mt-0.5 text-ink-soft">

@@ -128,132 +128,10 @@ export function createSupabasePdmService(db: SupabaseClient): PdmService {
 
 // ───────────────────────── Sample mode ─────────────────────────
 
-const SAMPLE_KEY = 'philrads.pdm.sample.v1';
-
-/** A few made-up interviews, so the summary has something to show in sample mode. */
-function sampleResponses(): PdmResponse[] {
-  const places = ['Brgy. San Lorenzo, Tabaco', 'Brgy. Bacolod, Tabaco', 'Brgy. Sua, Malinao', 'Brgy. Tagoytoy, Tabaco'];
-  const pick = <T,>(xs: T[], i: number) => xs[i % xs.length];
-  const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
-  const out: PdmResponse[] = [];
-  for (let i = 0; i < 9; i++) {
-    const refused = i === 7;
-    const answers: Answers = refused
-      ? { consent: 'no', consent_reason: 'Busy taking care of a sick child.' }
-      : {
-          consent: 'yes',
-          d1: pick(places, i),
-          d2: pick(['female', 'male', 'female'], i),
-          d3: pick(['married', 'single_parent', 'widowed', 'married'], i),
-          d4: pick(['18_40', '41_59', '60_up'], i),
-          d5: i % 4 === 3 ? 'no' : 'yes',
-          ...(i % 4 === 3 ? { d6: 'spouse' } : {}),
-          d7: pick(['4_6', '1_3', '7_9'], i),
-          d8: i % 3 === 0 ? ['children', 'older'] : ['none'],
-          q1: pick([['relief_wash_solar'], ['relief_wash_roof_solar'], ['mpca'], ['shelter_kit', 'roofing']], i),
-          q2: 'self',
-          q3: i === 2 ? 'no' : 'yes',
-          ...(i === 2 ? { q3_detail: 'One solar light did not charge.' } : {}),
-          q4: pick(['fully', 'fully', 'partially'], i),
-          q5: pick(['on_time', 'on_time', 'too_late'], i),
-          q6: i % 3 === 1 ? ['waiting'] : ['none'],
-          q7: pick(['fully', 'partially', 'fully', 'not_yet'], i),
-          ...(i % 4 === 3 ? { q7_reason: 'Saving the roofing sheets until the rainy season ends.' } : {}),
-          q8: ['immediate', 'food'],
-          q9: 'no',
-          q10: i % 2 ? 'yes' : 'no',
-          ...(i % 2 ? { q10_detail: 'Livelihood support.' } : {}),
-          q11: pick(['very', 'very', 'somewhat'], i),
-          q11_explain: 'It helped us right after the typhoon.',
-          q12: 'always',
-          q13: 'yes',
-          q14: 'yes',
-          q15: 'no',
-          q16: 'yes',
-          q17: 'yes',
-          q18: 'no',
-          q19: ['type', 'date_place', 'fcm'],
-          q20: ['barangay', 'staff'],
-          q21: i % 3 ? 'yes' : 'no',
-          q22: ['hotline', 'facebook'],
-          q23: 'no',
-          q25: 'yes',
-          q26: ['hotline'],
-        };
-    out.push({
-      id: `sample-a${i}`,
-      form: 'assistance',
-      formVersion: 1,
-      answers,
-      place: refused ? null : pick(places, i),
-      endedEarly: refused ? 'Did not agree to take part' : null,
-      interviewedAt: day(i + 1),
-      enumeratorId: 'sample',
-      enumeratorName: pick(['Maria Santos', 'Jun Reyes'], i),
-    });
-  }
-  for (let i = 0; i < 6; i++) {
-    const answers: Answers = {
-      consent: 'yes',
-      barangay: pick(['San Lorenzo', 'Bacolod', 'Sua'], i),
-      sex: pick(['female', 'male'], i),
-      registered: 'yes',
-      household: pick(['4_6', '7_9'], i),
-      groups: ['children'],
-      s1: 'yes',
-      s2: 'yes',
-      s3: i === 4 ? 'incomplete' : 'complete',
-      s4: { rope: 'received', hammer: 'received', umbrella_nails: 'received', common_nails: 'received', hand_saw: i === 4 ? 'not_received' : 'received', tie_wire: 'received', pliers: 'received', crowbar: 'received' },
-      s5: 'good',
-      s7: 'yes',
-      s8: 'no',
-      s9: pick(['some', 'all', 'none'], i),
-      ...(i % 3 !== 2 ? { s10: ['rope', 'tie_wire', 'umbrella_nails'] } : {}),
-      s11: ['secure_roof'],
-      s12: pick(['yes', 'partially', 'no'], i),
-      ...(i % 3 !== 2 ? { s13: ['rope', 'connections'] } : {}),
-      ...(i % 3 !== 0 ? { s14: ['materials'] } : {}),
-      s15: 'yes',
-      s16: 'yes',
-      s17: 'very',
-      s18: 'yes',
-      s19: pick(['yes', 'somewhat'], i),
-      s20: 'Tie the roof to the posts before the typhoon comes.',
-      s21: pick(['significantly', 'improved'], i),
-      s22: 'yes',
-      s23: pick(['yes', 'not_yet'], i),
-      s25: pick(['very_satisfied', 'satisfied'], i),
-      s26: 'yes',
-      s27: 'yes',
-      s28: 'yes',
-      s31: pick(['light', 'mixed'], i),
-      s32: pick(['yes', 'partially', 'no'], i),
-    };
-    out.push({
-      id: `sample-s${i}`,
-      form: 'shelter',
-      formVersion: 1,
-      answers,
-      place: answers.barangay as string,
-      endedEarly: null,
-      interviewedAt: day(i + 2),
-      enumeratorId: 'sample',
-      enumeratorName: pick(['Jun Reyes', 'Maria Santos'], i),
-    });
-  }
-  return out;
-}
+// v2: a few hundred interviews over fifteen months (v1 had fifteen), so the charts and filters show something.
+const SAMPLE_KEY = 'philrads.pdm.sample.v2';
 
 export function createMockPdmService(): PdmService {
-  const load = (): PdmResponse[] => {
-    try {
-      const raw = localStorage.getItem(SAMPLE_KEY);
-      if (raw) return JSON.parse(raw) as PdmResponse[];
-    } catch {
-      /* fall through to the samples */
-    }
-    return sampleResponses();
-  };
   const save = (list: PdmResponse[]) => {
     try {
       localStorage.setItem(SAMPLE_KEY, JSON.stringify(list));
@@ -261,25 +139,38 @@ export function createMockPdmService(): PdmService {
       /* sample mode only */
     }
   };
+  const load = async (): Promise<PdmResponse[]> => {
+    try {
+      const raw = localStorage.getItem(SAMPLE_KEY);
+      if (raw) return JSON.parse(raw) as PdmResponse[];
+    } catch {
+      /* fall through to the samples */
+    }
+    // Loaded only in sample mode, so the forms stay out of the first download.
+    const { sampleInterviews } = await import('../../pdm/sampleData');
+    const made = sampleInterviews();
+    save(made);
+    return made;
+  };
   return {
     async list() {
-      return load().sort((a, b) => b.interviewedAt.localeCompare(a.interviewedAt));
+      return (await load()).sort((a, b) => b.interviewedAt.localeCompare(a.interviewedAt));
     },
     async submit(r) {
       if (!navigator.onLine) throw new PdmOfflineError();
-      const list = load();
+      const list = await load();
       if (!list.some((x) => x.id === r.id)) save([r, ...list]);
     },
     async update(r) {
       if (!navigator.onLine) throw new PdmOfflineError();
-      const list = load();
+      const list = await load();
       const old = list.find((x) => x.id === r.id);
       if (!old) throw new Error('This interview was deleted, or your account can’t change it.');
       const edited: PdmResponse = { ...old, formVersion: r.formVersion, answers: r.answers, place: r.place, endedEarly: r.endedEarly, editedAt: new Date().toISOString(), editedByName: r.editedByName ?? 'You' };
       save(list.map((x) => (x.id === r.id ? edited : x)));
     },
     async remove(id) {
-      save(load().filter((x) => x.id !== id));
+      save((await load()).filter((x) => x.id !== id));
     },
   };
 }

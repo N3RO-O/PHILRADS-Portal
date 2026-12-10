@@ -6,6 +6,7 @@ import type { PdmForm, Question } from '../../pdm/types';
 import type { PdmResponse } from '../../services/pdm/pdmService';
 import { formatNumber } from '../../lib/format';
 import { ChoiceChart } from './ChoiceChart';
+import { MonthChart, type MonthCount } from './MonthChart';
 
 const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
 
@@ -151,6 +152,7 @@ export function PdmSummary({
   byDay,
   onPlace,
   onDay,
+  byMonth,
 }: {
   form: PdmForm;
   rows: PdmResponse[];
@@ -162,6 +164,8 @@ export function PdmSummary({
   byDay: InterviewGroup[] | null;
   onPlace: (key: string) => void;
   onDay: (key: string) => void;
+  /** Interviews per month, all time (the barangay filter applies, the time filter only highlights). */
+  byMonth?: { months: MonthCount[]; inFilter: (key: string) => boolean; onPick: (key: string) => void };
 }) {
   const parts = form.sections.filter((s) => s.id !== 'consent');
   const at = parts.findIndex((s) => s.id === section);
@@ -191,6 +195,7 @@ export function PdmSummary({
 
       {!current ? (
         <div className="flex flex-col gap-6">
+          {byMonth && <MonthChart {...byMonth} />}
           {byPlace && byPlace.length > 0 && <GroupCounts title="By barangay" icon={MapPin} groups={byPlace} onPick={onPlace} />}
           {byDay && byDay.length > 0 && <GroupCounts title="By date" icon={CalendarDays} groups={byDay} onPick={onDay} />}
           <section className="flex flex-col gap-2" aria-label="Answers by part of the form">

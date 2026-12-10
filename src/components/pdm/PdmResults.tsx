@@ -16,6 +16,7 @@ import type { PdmFormId } from '../../pdm/types';
 import type { PdmResponse } from '../../services/pdm/pdmService';
 import { Interviewer } from './Interviewer';
 import { PdmSummary } from './PdmSummary';
+import { fillMonths, type MonthCount } from './MonthChart';
 
 export type PdmListState = ReturnType<typeof useAsyncData<PdmResponse[]>>;
 
@@ -157,6 +158,19 @@ export function PdmResults({ list }: { list: PdmListState }) {
   const monthOptions = [...new Set(dayOptions.map((g) => g.key.slice(0, 7)))].map((m) => ({ key: m, n: placeRows.filter((r) => manilaDayKey(r.interviewedAt).startsWith(m)).length }));
   const countWhen = (w: string) => placeRows.filter((r) => inWhen(w, manilaDayKey(r.interviewedAt), today)).length;
   const whenText = day ? whenLabel(day, today) : '';
+  const months = (() => {
+    const m = new Map<string, MonthCount>();
+    for (const r of placeRows) {
+      const key = manilaDayKey(r.interviewedAt).slice(0, 7);
+      const c = m.get(key) ?? { key, n: 0, completed: 0 };
+      c.n++;
+      if (!r.endedEarly) c.completed++;
+      m.set(key, c);
+    }
+    return fillMonths(m, today.slice(0, 7));
+  })();
+  // A month is "in" the time filter when any of its days are.
+  const monthInWhen = (key: string) => !day || (/^\d{4}-\d{2}-\d{2}$/.test(day) ? day.startsWith(key) : day === 'today' ? today.startsWith(key) : inWhen(day, `${key}-01`, today) || inWhen(day, `${key}-28`, today));
   const shown = formRows.filter((r) => inPlace(r) && onDay(r));
   const repeatsShown = shown.filter((r) => repeats.has(r.id)).length;
   const rows = onlyRepeats ? shown.filter((r) => repeats.has(r.id)) : shown;
@@ -326,6 +340,7 @@ export function PdmResults({ list }: { list: PdmListState }) {
               byDay={!isOneDay(day) ? groupInterviews(rows, 'day') : null}
               onPlace={(key) => set({ brgy: key })}
               onDay={(key) => set({ day: key })}
+              byMonth={{ months, inFilter: monthInWhen, onPick: (key) => set({ day: day === key ? null : key }) }}
             />
           ) : (
             <div className="flex flex-col gap-3">

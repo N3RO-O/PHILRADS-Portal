@@ -1,5 +1,25 @@
 [
   {
+    "id": "2026-12-10.3",
+    "version": "1.25.0",
+    "date": "2026-12-10",
+    "title": "More colour in the PDM charts",
+    "items": [
+      {
+        "icon": "chart",
+        "title": "Interviews by month",
+        "body": "The PDM summary opens with a chart of interviews per month, all time. The months in your time filter stand out; point at a month for its numbers, or press it to show that month.",
+        "path": "/pdm"
+      },
+      {
+        "icon": "palette",
+        "title": "A colour for every answer",
+        "body": "Every choice question now gives each answer its own colour in the bars, not only the ones with a pie chart.",
+        "path": "/pdm"
+      }
+    ]
+  },
+  {
     "id": "2026-12-10.2",
     "version": "1.24.0",
     "date": "2026-12-10",
