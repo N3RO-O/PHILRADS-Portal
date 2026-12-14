@@ -20,12 +20,72 @@ const SAMPLE: ProgramActivity[] = [
   { ...blank, id: 's6', year: 2024, startDate: '2024-02-01', dateLabel: 'February 2024', program: 'livelihood', activity: 'Livelihood training and starter kits', site: 'Nabunturan, Davao de Oro', lat: 7.6, lng: 125.97, householdsServed: null, individualsServed: 28, funding: 150000, donors: 'Bayanihan Sample Co.' },
 ];
 
+// More made-up records across the years, so the charts in sample mode have something to show.
+const SITES: [string, number, number][] = [
+  ['Virac, Catanduanes', 13.5806, 124.2308],
+  ['Tabaco City, Albay', 13.3586, 123.7339],
+  ['Guinobatan, Albay', 13.1897, 123.6017],
+  ['Tacloban City', 11.2444, 125.0039],
+  ['Iligan City', 8.2282, 124.2412],
+  ['San Mateo, Rizal', 14.6952, 121.1174],
+  ['Baggao, Cagayan', 17.9342, 121.7717],
+  ['Glan, Sarangani', 5.8227, 125.2049],
+];
+const DONORS = ['Sample Hope Foundation', 'Sample Relief Network', 'Grace Sample Church', 'Bayanihan Sample Co.', 'Sample Water Trust', null];
+const KINDS: [ProgramActivity['program'], string][] = [
+  ['emergency', 'Family food packs'],
+  ['emergency', 'Hygiene kits and water'],
+  ['rehabilitation', 'Shelter repair kits'],
+  ['rehabilitation', 'Shelter strengthening kits'],
+  ['livelihood', 'Livelihood starter kits'],
+  ['training', 'Disaster preparedness training'],
+  ['special', 'School supplies for children'],
+  ['monitoring', 'Post-distribution monitoring'],
+];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function moreSamples(): ProgramActivity[] {
+  let seed = 20261214;
+  const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const pick = <T,>(xs: readonly T[]) => xs[Math.floor(rand() * xs.length)];
+  const out: ProgramActivity[] = [];
+  for (let i = 0; i < 64; i++) {
+    const year = 2023 + Math.floor(rand() * 4);
+    const month = 1 + Math.floor(rand() * 12);
+    const day = 1 + Math.floor(rand() * 27);
+    const [program, activity] = pick(KINDS);
+    const [site, lat, lng] = pick(SITES);
+    const households = 20 + Math.floor(rand() * 300);
+    const donor = pick(DONORS);
+    const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    out.push({
+      ...blank,
+      id: `g${i}`,
+      year,
+      startDate: date,
+      dateLabel: `${MONTHS[month - 1]} ${day}, ${year}`,
+      program,
+      activity,
+      site,
+      lat,
+      lng,
+      householdsServed: households,
+      individualsServed: households * (3 + Math.floor(rand() * 3)),
+      male: null,
+      female: null,
+      donors: donor,
+      funding: donor && rand() > 0.25 ? Math.round(households * (600 + rand() * 2400)) : null,
+      status: date > new Date().toISOString().slice(0, 10) ? 'scheduled' : 'completed',
+    });
+  }
+  return out;
+}
+
 /** Sample-mode records, kept in memory so a sync can be tried without a database. */
 let store: ProgramActivity[] | null = null;
 async function sampleStore(): Promise<ProgramActivity[]> {
   if (store) return store;
   const load = Object.values(local)[0];
-  store = load ? (await load()).default : structuredClone(SAMPLE);
+  store = load ? (await load()).default : [...structuredClone(SAMPLE), ...moreSamples()];
   return store;
 }
 
@@ -34,6 +94,12 @@ export const mockActivitiesService: ActivitiesService = {
   async list() {
     const list = await sampleStore();
     return new Promise((r) => setTimeout(() => r(structuredClone(list)), 200));
+  },
+  async setFunding(id, fund) {
+    const rec = (await sampleStore()).find((a) => a.id === id);
+    if (!rec) throw new Error('That record is no longer there.');
+    rec.funding = fund.funding;
+    rec.donors = fund.donors;
   },
   async sync(changes: SyncChange[]): Promise<SyncResult> {
     const list = await sampleStore();
@@ -139,6 +205,13 @@ export function createSupabaseActivitiesService(client: SupabaseClient): Activit
           notes: r.notes as string | null,
         };
       });
+    },
+    async setFunding(id, fund) {
+      const { error } = await client.from('program_activity_funding').upsert({ activity_id: id, funding: fund.funding, donors: fund.donors }, { onConflict: 'activity_id' });
+      if (error) {
+        console.error('[activities] setFunding', error);
+        throw new Error(error.code === '42501' ? 'Only coordinators and administrators can change donations.' : 'The donation was not saved. Check the connection and try again.');
+      }
     },
     async sync(changes) {
       const { data, error } = await client.rpc('sync_program_activities', { p_changes: changes });

@@ -88,6 +88,8 @@ export interface ActivitiesService {
   list(): Promise<ProgramActivity[]>;
   /** Apply reviewed changes from the statistics workbook, all or nothing. Needs projects.manage (and funding.read for funding). */
   sync(changes: SyncChange[]): Promise<SyncResult>;
+  /** Set or clear one record's donation amount and donors. Needs funding.read and projects.manage. */
+  setFunding(id: string, fund: { funding: number | null; donors: string | null }): Promise<void>;
 }
 
 /** The record without its funding and donors (for anyone without funding.read). */

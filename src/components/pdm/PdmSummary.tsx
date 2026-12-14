@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ListChecks } from 'lucide-react';
 import type { InterviewGroup } from '../../pdm/places';
 import { answered, otherKey, questionTitle } from '../../pdm/logic';
 import type { PdmForm, Question } from '../../pdm/types';
 import type { PdmResponse } from '../../services/pdm/pdmService';
 import { formatNumber } from '../../lib/format';
 import { ChoiceChart } from './ChoiceChart';
-import { MonthChart, type MonthCount } from './MonthChart';
+import type { MonthCount } from './MonthChart';
+import { PdmOverview } from './PdmOverview';
 
 const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
 
@@ -103,51 +104,8 @@ function QuestionSummary({ q, rows }: { q: Question; rows: PdmResponse[] }) {
   );
 }
 
-/** Barangays or days, each with how many were interviewed; pressing one narrows the results to it. */
-function GroupCounts({ title, icon: Icon, groups: all, onPick }: { title: string; icon: typeof MapPin; groups: InterviewGroup[]; onPick: (key: string) => void }) {
-  const [more, setMore] = useState(false);
-  const max = Math.max(...all.map((g) => g.rows.length));
-  // The five with the most interviews; the rest on request.
-  const groups = more ? all : all.slice(0, 5);
-  return (
-    <section className="flex flex-col gap-2" aria-label={title}>
-      <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <Icon className="h-4 w-4 text-ink-soft" aria-hidden /> {title}
-      </h3>
-      <ul className="flex flex-col gap-1">
-        {groups.map((g) => {
-          const ended = g.rows.filter((r) => r.endedEarly).length;
-          return (
-            <li key={g.key}>
-              <button type="button" className="tap group flex w-full flex-col gap-1.5 rounded-lg px-3 py-2.5 text-left transition hover:bg-surface-raised" onClick={() => onPick(g.key)}>
-                <span className="flex w-full items-baseline gap-3">
-                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{g.label}</span>
-                  <span className="shrink-0 text-sm tabular-nums text-ink">
-                    <span className="font-semibold">{formatNumber(g.rows.length)}</span> <span className="text-xs text-ink-soft">interviewed</span>
-                  </span>
-                </span>
-                <span className="flex w-full items-center gap-3">
-                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-sunken" aria-hidden>
-                    <span className="block h-full rounded-full bg-burgundy-500" style={{ width: `${pct(g.rows.length, max)}%` }} />
-                  </span>
-                  <span className="shrink-0 text-[0.6875rem] text-muted">{ended ? `${formatNumber(ended)} ended early` : 'all completed'}</span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      {all.length > 5 && (
-        <button type="button" className="link self-start text-sm" onClick={() => setMore((m) => !m)}>
-          {more ? 'Show the top 5' : `Show all ${formatNumber(all.length)}`}
-        </button>
-      )}
-    </section>
-  );
-}
-
 /**
- * The summary of one form's interviews: an overview (by barangay, by date and the parts of the form),
+ * The summary of one form's interviews: an overview of tiles (who, what they said, when and where),
  * then one part at a time with counts and percentages for each question. Percentages are of those
  * who answered that question.
  */
@@ -178,25 +136,30 @@ export function PdmSummary({
     onSection(id);
     document.getElementById('pdm-summary')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+  const nav = (
+    <nav aria-label="Parts of the form" className="flex flex-wrap gap-2">
+      {tabs.map((t) => (
+        <button key={t.id} type="button" className="chip min-h-9 shrink-0 whitespace-nowrap" aria-pressed={(current?.id ?? 'overview') === t.id} onClick={() => go(t.id)}>
+          {t.label}
+        </button>
+      ))}
+    </nav>
+  );
   const prev = at >= 0 ? (at === 0 ? tabs[0] : tabs[at]) : null;
   const next = at < parts.length - 1 ? tabs[at + 2] : null;
   return (
     <div id="pdm-summary" className="flex scroll-mt-36 flex-col gap-4">
-      <nav aria-label="Parts of the summary" className="flex flex-wrap gap-2">
-        {tabs.map((t) => (
-          <button key={t.id} type="button" className="chip min-h-9 shrink-0 whitespace-nowrap" aria-pressed={(current?.id ?? 'overview') === t.id} onClick={() => go(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </nav>
+      {current && nav}
 
       {!current ? (
         <div className="flex flex-col gap-6">
-          {byMonth && <MonthChart {...byMonth} />}
-          {byPlace && byPlace.length > 0 && <GroupCounts title="By barangay" icon={MapPin} groups={byPlace} onPick={onPlace} />}
-          <p className="rounded-xl bg-surface-sunken px-4 py-3 text-sm text-ink-soft">
-            <span className="font-semibold text-ink">See the answers:</span> pick a part of the form above for a chart of every question.
-          </p>
+          <PdmOverview form={form} rows={rows} onSection={go} byPlace={byPlace} onPlace={onPlace} byMonth={byMonth} />
+          <section className="flex flex-col gap-3 border-t border-line pt-5" aria-label="Every question">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
+              <ListChecks className="h-4 w-4 text-ink-soft" aria-hidden /> Every question, part by part
+            </h3>
+            {nav}
+          </section>
         </div>
       ) : (
         <section className="flex flex-col gap-4" aria-labelledby="pdm-part">

@@ -1,5 +1,37 @@
 [
   {
+    "id": "2026-12-14.1",
+    "version": "1.27.0",
+    "date": "2026-12-14",
+    "title": "Simple overviews and reports for Word and PDF",
+    "items": [
+      {
+        "icon": "chart",
+        "title": "PDM at a glance",
+        "body": "PDM results open on tiles: who was interviewed (sex, age, household size, vulnerable groups), what they told us, and when and where. Each tile shows the biggest answer in large type; press it for every question in that part.",
+        "path": "/pdm"
+      },
+      {
+        "icon": "calendar",
+        "title": "Statistics by any time",
+        "body": "Pick all time, a year, a month or any dates. The chart picks years, months or days to suit, and the table shows each project’s date, name, category, location, beneficiaries, donor and amount.",
+        "path": "/statistics"
+      },
+      {
+        "icon": "pen",
+        "title": "Add a donation amount",
+        "body": "Administrators and coordinators who manage projects can open a project in Statistics and add its donation amount and donor. Both are optional.",
+        "path": "/statistics"
+      },
+      {
+        "icon": "list-checks",
+        "title": "Reports for Word and PDF",
+        "body": "Word downloads a report with charts and tables you can edit. PDF opens the print window, where you can save it as a PDF. Both are on PDM results and Statistics.",
+        "path": "/statistics"
+      }
+    ]
+  },
+  {
     "id": "2026-12-10.4",
     "version": "1.26.0",
     "date": "2026-12-10",

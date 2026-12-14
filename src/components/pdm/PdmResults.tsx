@@ -3,12 +3,14 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ChartPie, CalendarDays, ChevronDown, ChevronRight, CircleCheck, CircleX, ClipboardCheck, Copy, Download, List, MapPin, Users, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { EmptyState, LoadError, Skeleton } from '../ui/Card';
+import { ReportButtons } from '../ui/ReportButtons';
 import { SampleBadge } from '../ui/SampleBadge';
 import { dataSource } from '../../config/env';
 import type { useAsyncData } from '../../hooks/useAsyncData';
 import { downloadCsv } from '../../lib/csv';
 import { formatNumber, formatTime, manilaDayKey } from '../../lib/format';
 import { pdmCsv } from '../../pdm/exportCsv';
+import { pdmReport } from '../../pdm/report';
 import { PDM_FORMS, pdmForm } from '../../pdm/logic';
 import { NO_PLACE_LABEL, formatDayKey, formatMonthKey, groupInterviews, inWhen, placeKey, placeLabel, todayKey, whenLabel } from '../../pdm/places';
 import { findRepeats } from '../../pdm/repeats';
@@ -199,9 +201,27 @@ export function PdmResults({ list }: { list: PdmListState }) {
         <h2 id="pdm-results" className="flex flex-1 items-center gap-2 text-base font-semibold text-ink">
           Results {dataSource === 'mock' && <SampleBadge />}
         </h2>
-        <button type="button" className="btn-ghost min-h-10 px-4 text-sm" onClick={download} disabled={!rows.length}>
-          <Download className="h-4 w-4" aria-hidden /> Download for Excel
-        </button>
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          <button type="button" className="btn-ghost flex-1 gap-2 sm:flex-none" onClick={download} disabled={!rows.length} title="Download every answer for Excel">
+            <Download className="h-4 w-4" aria-hidden /> Excel
+          </button>
+          {rows.length > 0 && (
+            <ReportButtons
+              className="flex-[2] sm:flex-none"
+              build={() =>
+                pdmReport({
+                  form,
+                  rows,
+                  where: brgyLabel || 'All barangays',
+                  when: whenText || 'All time',
+                  today,
+                  months: months.filter((m) => monthInWhen(m.key)),
+                  byPlace: brgy === null ? groupInterviews(rows, 'place') : null,
+                })
+              }
+            />
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-1 rounded-2xl bg-surface-sunken p-1" role="group" aria-label="Form">
