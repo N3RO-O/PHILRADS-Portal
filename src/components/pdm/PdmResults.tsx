@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ChartPie, CalendarDays, ChevronDown, ChevronRight, CircleCheck, CircleX, ClipboardCheck, Copy, Download, List, MapPin, Users, X } from 'lucide-react';
+import { BarChart3, CalendarDays, ChevronDown, ChevronRight, CircleCheck, CircleX, ClipboardCheck, Copy, Download, List, MapPin, Users, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { EmptyState, LoadError, Skeleton } from '../ui/Card';
 import { ReportButtons } from '../ui/ReportButtons';
@@ -348,7 +348,7 @@ export function PdmResults({ list }: { list: PdmListState }) {
                 className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${tab === t ? 'bg-surface-raised text-ink shadow' : 'text-ink-soft hover:text-ink'}`}
                 onClick={() => set({ tab: t === 'summary' ? null : t })}
               >
-                {t === 'summary' ? <ChartPie className="h-4 w-4" aria-hidden /> : <List className="h-4 w-4" aria-hidden />}
+                {t === 'summary' ? <BarChart3 className="h-4 w-4" aria-hidden /> : <List className="h-4 w-4" aria-hidden />}
                 {t === 'summary' ? 'Charts' : 'Interviews'}
               </button>
             ))}

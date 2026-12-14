@@ -101,56 +101,36 @@ export function OverTime({ step, buckets, undated, onPick, showAmount }: { step:
   );
 }
 
-/** A small ring of shares. */
-function Ring({ parts, of, center, sub }: { parts: { key: string; n: number; color: string; label: string }[]; of: number; center: string; sub: string }) {
-  const R = 46;
-  const r = 30;
-  let a = 0;
-  const pt = (t: number, rad: number) => `${(Math.sin(t) * rad).toFixed(2)} ${(-Math.cos(t) * rad).toFixed(2)}`;
-  return (
-    <svg viewBox="-48 -48 96 96" className="h-28 w-28 shrink-0" role="img" aria-label={parts.map((p) => `${p.label}: ${pct(p.n, of)}%`).join(', ')}>
-      {parts.map((p) => {
-        if (!p.n || !of) return null;
-        const a0 = a;
-        a += (p.n / of) * Math.PI * 2;
-        if (a - a0 >= Math.PI * 2 - 1e-6) return <circle key={p.key} r={(R + r) / 2} fill="none" stroke={p.color} strokeWidth={R - r} />;
-        const large = a - a0 > Math.PI ? 1 : 0;
-        return <path key={p.key} d={`M ${pt(a0, R)} A ${R} ${R} 0 ${large} 1 ${pt(a, R)} L ${pt(a, r)} A ${r} ${r} 0 ${large} 0 ${pt(a0, r)} Z`} fill={p.color} stroke="rgb(var(--surface-sunken))" strokeWidth={1.5} />;
-      })}
-      <text y="-1" textAnchor="middle" className="fill-ink text-[1rem] font-semibold tabular-nums">
-        {center}
-      </text>
-      <text y="13" textAnchor="middle" className="fill-ink-soft text-[0.5625rem]">
-        {sub}
-      </text>
-    </svg>
-  );
-}
-
 /** Projects by category: a ring and each category's projects and people. Pressing one shows only it. */
 export function ByCategory({ list, active, onPick }: { list: ProgramActivity[]; active: ProgramKey | 'all'; onPick: (k: ProgramKey | 'all') => void }) {
   const parts = PROGRAMS.map((p) => ({ key: p.key, label: p.short, color: p.color, n: list.filter((a) => a.program === p.key).length, list: list.filter((a) => a.program === p.key) })).filter((p) => p.n > 0);
   return (
-    <Tile title="By category" icon={Shapes}>
+    <Tile title="By category" icon={Shapes} note={`${formatNumber(list.length)} projects`}>
       {parts.length === 0 ? (
         <p className="text-sm text-muted">No projects.</p>
       ) : (
-        <div className="flex items-center gap-4">
-          <Ring parts={parts} of={list.length} center={formatNumber(list.length)} sub="projects" />
-          <ul className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex flex-col gap-3">
+          <span className="flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+            {parts.map((p) => (
+              <span key={p.key} style={{ width: `${pct(p.n, list.length)}%`, background: p.color, opacity: active === 'all' || active === p.key ? 1 : 0.3 }} />
+            ))}
+          </span>
+          <ul className="flex flex-col gap-0.5">
             {parts.map((p) => (
               <li key={p.key}>
                 <button
                   type="button"
                   aria-pressed={active === p.key}
-                  className={`flex w-full items-baseline justify-between gap-2 rounded-md px-1.5 py-1 text-left text-xs hover:bg-surface-raised ${active !== 'all' && active !== p.key ? 'opacity-50' : ''}`}
+                  className={`flex w-full items-baseline justify-between gap-2 rounded-md px-1.5 py-1 text-left text-sm hover:bg-surface-raised ${active !== 'all' && active !== p.key ? 'opacity-50' : ''}`}
                   onClick={() => onPick(active === p.key ? 'all' : (p.key as ProgramKey))}
                 >
-                  <span className="flex min-w-0 items-center gap-1.5 text-ink-soft">
-                    <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: p.color }} aria-hidden />
+                  <span className="flex min-w-0 items-center gap-2 text-ink-soft">
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: p.color }} aria-hidden />
                     <span className="truncate">{p.label}</span>
                   </span>
-                  <span className="shrink-0 font-semibold tabular-nums text-ink">{pct(p.n, list.length)}%</span>
+                  <span className="shrink-0 tabular-nums text-ink-soft">
+                    <span className="font-semibold text-ink">{pct(p.n, list.length)}%</span> · {formatNumber(p.n)}
+                  </span>
                 </button>
               </li>
             ))}

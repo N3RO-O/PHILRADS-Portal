@@ -56,7 +56,7 @@ export function statsReport({
   if (cats.length) {
     blocks.push({
       title: 'By category',
-      chart: { kind: 'pie', items: cats.map((c) => ({ label: c.p.label, value: c.l.length, color: c.p.color })) },
+      chart: { kind: 'bar', items: cats.map((c) => ({ label: c.p.label, value: c.l.length, color: c.p.color })) },
       table: {
         head: ['Category', 'Projects', 'Share', 'Households', 'People', ...(withFunding ? ['Amount'] : [])],
         right: withFunding ? [1, 2, 3, 4, 5] : [1, 2, 3, 4],

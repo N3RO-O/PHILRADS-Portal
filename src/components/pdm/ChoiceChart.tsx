@@ -27,8 +27,9 @@ function ringPath(a0: number, a1: number, R: number, r: number) {
  * the names, counts and percentages, so they're the legend too. Hovering, focusing or tapping a
  * slice or a bar shows its numbers and picks it out in both.
  */
-export function ChoiceChart({ items, of, multi }: { items: ChoiceCount[]; of: number; multi: boolean }) {
-  const pie = !multi && items.length <= PIE_MAX && of > 0;
+export function ChoiceChart({ items, of, multi, ring = false }: { items: ChoiceCount[]; of: number; multi: boolean; ring?: boolean }) {
+  // Bars alone by default: a page of rings is hard to read. A ring only when asked for.
+  const pie = ring && !multi && items.length <= PIE_MAX && of > 0;
   // Each choice its own colour, up to the eight colours that stay apart; past that, one colour.
   const colored = items.length <= 8;
   const [active, setActive] = useState<number | null>(null);

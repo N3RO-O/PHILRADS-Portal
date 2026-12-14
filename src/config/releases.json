@@ -8,7 +8,7 @@
       {
         "icon": "chart",
         "title": "PDM at a glance",
-        "body": "PDM results open on tiles: who was interviewed (sex, age, household size, vulnerable groups), what they told us, and when and where. Each tile shows the biggest answer in large type; press it for every question in that part.",
+        "body": "PDM results open like an insights page: who was interviewed (the split by sex, then age, household size or vulnerable groups as bars), what they told us as one bar per answer, and when and where. No more pages of pie charts; press any row for every question in that part.",
         "path": "/pdm"
       },
       {

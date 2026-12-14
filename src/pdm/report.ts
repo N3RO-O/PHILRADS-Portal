@@ -36,7 +36,7 @@ function questionBlock(q: Question, rows: PdmResponse[], title: string, withChar
   return {
     title,
     note: `${n(of)} answered${multi ? '. People could pick several answers, so the shares add up to more than 100%.' : '.'}`,
-    chart: withChart ? { kind: !multi && items.length <= 6 ? 'pie' : 'bar', items: list } : undefined,
+    chart: withChart ? { kind: 'bar', items: list } : undefined,
     table: { head: HEAD, right: [1, 2], rows: countRows(list, of) },
   };
 }

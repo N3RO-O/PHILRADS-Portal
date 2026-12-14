@@ -186,19 +186,19 @@ export function StatisticsPage() {
       </section>
 
       {/* Key figures */}
-      <section className={`grid animate-fade-up grid-cols-2 gap-3 [animation-delay:60ms] ${canFunding ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`} aria-label="Key figures">
-        <Kpi icon={CalendarDays} tone="bg-uplift/15 text-uplift" label="projects" value={formatNumber(done.length)} note={shown.length > done.length ? `+${shown.length - done.length} scheduled` : 'done or ongoing'} change={before && { by: done.length - before.activities, vs }} />
-        <Kpi icon={UsersRound} tone="bg-status-in/15 text-status-in" label="people reached" value={formatNumber(people(done))} note="where recorded" change={before && { by: people(done) - before.people, vs }} />
-        <Kpi icon={Home} tone="bg-[#60A5FA]/15 text-[#60A5FA]" label="households reached" value={formatNumber(households(done))} note="where recorded" change={before && { by: households(done) - before.households, vs }} />
-        <Kpi icon={MapPin} tone="bg-burgundy-500/15 text-burgundy-400" label="places" value={formatNumber(places)} note="barangays, towns, provinces" change={before && { by: places - before.places, vs }} />
+      <section className={`grid animate-fade-up grid-cols-2 gap-3 [animation-delay:60ms] ${canFunding ? 'md:grid-cols-3 xl:grid-cols-5' : 'xl:grid-cols-4'}`} aria-label="Key figures">
+        <Kpi icon={CalendarDays} tone="bg-uplift/15 text-uplift" label="Projects" value={formatNumber(done.length)} note={shown.length > done.length ? `+${shown.length - done.length} scheduled` : 'done or ongoing'} change={before && { by: done.length - before.activities, vs }} />
+        <Kpi icon={UsersRound} tone="bg-status-in/15 text-status-in" label="People reached" value={formatNumber(people(done))} note="where recorded" change={before && { by: people(done) - before.people, vs }} />
+        <Kpi icon={Home} tone="bg-[#60A5FA]/15 text-[#60A5FA]" label="Households" value={formatNumber(households(done))} note="reached" change={before && { by: households(done) - before.households, vs }} />
+        <Kpi icon={MapPin} tone="bg-burgundy-500/15 text-burgundy-400" label="Places" value={formatNumber(places)} note="towns and barangays" change={before && { by: places - before.places, vs }} />
         {canFunding && (
           <Kpi
             icon={Wallet}
             tone="bg-status-low/15 text-status-low"
-            label="donations"
+            label="Donations"
             value={funded.length ? pesoShort(amount(funded)) : '—'}
-            note={funded.length ? `for ${funded.length} of ${done.length} projects` : 'none recorded'}
-            className="col-span-2 lg:col-span-1"
+            note={funded.length ? `for ${funded.length} of ${done.length}` : 'none recorded'}
+            className="col-span-2 xl:col-span-1"
           />
         )}
       </section>
@@ -255,25 +255,25 @@ export function StatisticsPage() {
   );
 }
 
-/** A key figure in plain words: an icon, the number, what it counts and a note. */
+/** A key figure: a small icon and what it counts, the number in big type, and a note. */
 function Kpi({ icon: Icon, tone, label, value, note, change, className = '' }: { icon: typeof Home; tone: string; label: string; value: string; note: string; change?: { by: number; vs: string } | null; className?: string }) {
   return (
-    <div className={`tile flex items-start gap-3 p-4 ${className}`}>
-      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tone}`} aria-hidden>
-        <Icon className="h-5 w-5" />
-      </span>
-      <div className="flex min-w-0 flex-col">
-        <p className="font-display text-2xl tabular-nums leading-tight tracking-wide sm:text-3xl">{/\d/.test(value) ? <RollingNumber value={value} /> : value}</p>
-        <p className="text-sm font-medium text-ink-soft">{label}</p>
-        <p className="text-xs text-muted">{note}</p>
-        {change && (
-          <p className={`mt-0.5 text-xs font-semibold tabular-nums ${change.by > 0 ? 'text-status-in' : change.by < 0 ? 'text-status-out' : 'text-muted'}`}>
-            {change.by > 0 ? <ArrowUpRight className="-mt-0.5 mr-0.5 inline h-3.5 w-3.5" aria-hidden /> : change.by < 0 ? <ArrowDownRight className="-mt-0.5 mr-0.5 inline h-3.5 w-3.5" aria-hidden /> : null}
-            {change.by > 0 ? '+' : change.by < 0 ? '−' : ''}
-            {change.by === 0 ? 'No change' : formatNumber(Math.abs(change.by))} <span className="font-medium text-muted">{change.vs}</span>
-          </p>
-        )}
-      </div>
+    <div className={`tile flex min-w-0 flex-col gap-1.5 p-4 ${className}`}>
+      <p className="flex items-center gap-2 text-sm font-medium text-ink-soft">
+        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${tone}`} aria-hidden>
+          <Icon className="h-4 w-4" />
+        </span>
+        <span className="truncate">{label}</span>
+      </p>
+      <p className="font-display text-2xl tabular-nums leading-tight tracking-wide xl:text-[1.75rem]">{/\d/.test(value) ? <RollingNumber value={value} /> : value}</p>
+      <p className="text-xs text-muted">{note}</p>
+      {change && (
+        <p className={`text-xs font-semibold tabular-nums ${change.by > 0 ? 'text-status-in' : change.by < 0 ? 'text-status-out' : 'text-muted'}`}>
+          {change.by > 0 ? <ArrowUpRight className="-mt-0.5 mr-0.5 inline h-3.5 w-3.5" aria-hidden /> : change.by < 0 ? <ArrowDownRight className="-mt-0.5 mr-0.5 inline h-3.5 w-3.5" aria-hidden /> : null}
+          {change.by > 0 ? '+' : change.by < 0 ? '−' : ''}
+          {change.by === 0 ? 'No change' : formatNumber(Math.abs(change.by))} <span className="font-medium text-muted">{change.vs}</span>
+        </p>
+      )}
     </div>
   );
 }

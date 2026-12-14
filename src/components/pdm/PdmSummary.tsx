@@ -154,11 +154,26 @@ export function PdmSummary({
       {!current ? (
         <div className="flex flex-col gap-6">
           <PdmOverview form={form} rows={rows} onSection={go} byPlace={byPlace} onPlace={onPlace} byMonth={byMonth} />
-          <section className="flex flex-col gap-3 border-t border-line pt-5" aria-label="Every question">
+          <section className="flex flex-col gap-3" aria-label="Every question">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
               <ListChecks className="h-4 w-4 text-ink-soft" aria-hidden /> Every question, part by part
             </h3>
-            {nav}
+            <ul className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 lg:grid-cols-4">
+              {parts.map((p) => {
+                const n = p.questions.filter((q) => q.kind !== 'text').length;
+                return (
+                  <li key={p.id}>
+                    <button type="button" className="tile group flex h-full w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-surface-raised" onClick={() => go(p.id)}>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-ink">{p.short ?? p.title}</span>
+                        <span className="text-xs text-muted">{n ? `${n} ${n === 1 ? 'chart' : 'charts'}` : 'Written answers'}</span>
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           </section>
         </div>
       ) : (
